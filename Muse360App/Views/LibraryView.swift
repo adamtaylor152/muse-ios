@@ -21,7 +21,7 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                MuseTheme.bgBase.ignoresSafeArea()
+                MuseAmbientBackdrop(intensity: 0.8)
                 VStack(spacing: 12) {
                     Picker("Media Type", selection: $mediaType) {
                         Text("Movies (\(appState.totalMovies))").tag("movie")
@@ -63,8 +63,8 @@ struct LibraryView: View {
                                                 .lineLimit(1)
                                             HStack(spacing: 4) {
                                                 if let year = item.year {
-                                                    Text("\(year)")
-                                                        .font(.caption2)
+                                                    Text(String(year))
+                                                        .font(.caption2.monospacedDigit())
                                                         .foregroundStyle(MuseTheme.textSecondary)
                                                 }
                                                 if let eps = item.episodes {
@@ -139,9 +139,8 @@ struct LibraryView: View {
                             Text(desc).font(.caption).foregroundStyle(MuseTheme.textSecondary)
                         }
                     }
-                    .padding(12)
-                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                    .padding(14)
+                    .museCard(cornerRadius: 16)
                 }
             }
             .padding(16)
@@ -202,7 +201,7 @@ struct WorkDetailSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                MuseTheme.bgBase.ignoresSafeArea()
+                MuseAmbientBackdrop(intensity: 0.9)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         HStack(alignment: .top, spacing: 14) {
@@ -213,7 +212,7 @@ struct WorkDetailSheet: View {
                                     .font(.title3.weight(.bold))
                                 HStack(spacing: 8) {
                                     if let year = entry.year {
-                                        Text("\(year)").foregroundStyle(MuseTheme.textSecondary)
+                                        Text(String(year)).foregroundStyle(MuseTheme.textSecondary)
                                     }
                                     if let res = entry.resolution {
                                         Text(res)

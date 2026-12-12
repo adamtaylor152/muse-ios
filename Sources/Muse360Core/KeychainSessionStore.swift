@@ -46,6 +46,8 @@ public final class KeychainSessionStore: SessionStoring, Sendable {
         self.account = account
     }
 
+    private var fallbackKey: String { "\(service).\(account)" }
+
     public func load() -> StoredServerSession? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -56,8 +58,16 @@ public final class KeychainSessionStore: SessionStoring, Sendable {
         ]
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else { return nil }
-        return try? JSONDecoder().decode(StoredServerSession.self, from: data)
+        if status == errSecSuccess, let data = result as? Data {
+            return try? JSONDecoder().decode(StoredServerSession.self, from: data)
+        }
+        #if targetEnvironment(simulator)
+        if status == errSecMissingEntitlement || status == errSecItemNotFound,
+           let data = UserDefaults.standard.data(forKey: fallbackKey) {
+            return try? JSONDecoder().decode(StoredServerSession.self, from: data)
+        }
+        #endif
+        return nil
     }
 
     public func save(_ session: StoredServerSession) throws {
@@ -72,9 +82,16 @@ public final class KeychainSessionStore: SessionStoring, Sendable {
         attributes[kSecValueData as String] = data
         attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         let status = SecItemAdd(attributes as CFDictionary, nil)
-        guard status == errSecSuccess else {
-            throw NSError(domain: "Muse360Keychain", code: Int(status))
+        if status == errSecSuccess {
+            return
         }
+        #if targetEnvironment(simulator)
+        if status == errSecMissingEntitlement {
+            UserDefaults.standard.set(data, forKey: fallbackKey)
+            return
+        }
+        #endif
+        throw NSError(domain: "Muse360Keychain", code: Int(status))
     }
 
     public func clear() {
@@ -84,6 +101,9 @@ public final class KeychainSessionStore: SessionStoring, Sendable {
             kSecAttrAccount as String: account,
         ]
         SecItemDelete(query as CFDictionary)
+        #if targetEnvironment(simulator)
+        UserDefaults.standard.removeObject(forKey: fallbackKey)
+        #endif
     }
 }
 #endif
