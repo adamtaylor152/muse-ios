@@ -357,6 +357,46 @@ public actor Muse360APIClient {
         _ = try await requestRaw("/api/issues/\(id)/replace", method: "POST", body: [String: String]())
     }
 
+    // MARK: - Milestone 3: Smart Collections, Quality Targets, Media Servers, Now Playing & Notifications
+
+    public func fetchSmartCollections() async throws -> [SmartCollectionDTO] {
+        try await request("/api/smart-collections")
+    }
+
+    public func syncSmartCollections() async throws {
+        _ = try await requestRaw("/api/smart-collections/sync", method: "POST", body: [String: String]())
+    }
+
+    public func fetchQualityTargets() async throws -> [QualityTargetDTO] {
+        try await request("/api/quality/targets")
+    }
+
+    public func updateWorkTarget(workId: String, targetId: String?) async throws {
+        struct Body: Encodable { let targetId: String? }
+        _ = try await requestRaw("/api/works/\(workId)", method: "PATCH", body: Body(targetId: targetId))
+    }
+
+    public func fetchMediaServers() async throws -> [MediaServerDTO] {
+        try await request("/api/media-servers")
+    }
+
+    public func syncMediaServers() async throws {
+        _ = try await requestRaw("/api/media-servers/sync", method: "POST", body: [String: Bool]())
+    }
+
+    public func fetchNowPlaying() async throws -> [NowPlayingSessionDTO] {
+        try await request("/api/now-playing")
+    }
+
+    public func stopPlaybackSession(serverId: String, sessionId: String, reason: String? = nil) async throws {
+        struct Body: Encodable { let session: String; let reason: String? }
+        _ = try await requestRaw("/api/now-playing/\(serverId)/stop", method: "POST", body: Body(session: sessionId, reason: reason))
+    }
+
+    public func fetchNotifications() async throws -> [NotificationChannelDTO] {
+        try await request("/api/notifications")
+    }
+
     // MARK: - Dual LAN/WAN Routing + Silent Refresh
 
     private func resolveBaseUrl(for session: StoredServerSession) async -> String {

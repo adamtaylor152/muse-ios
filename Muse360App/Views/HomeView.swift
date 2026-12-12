@@ -18,6 +18,10 @@ struct HomeView: View {
                             droppingTodayCard(drop)
                         }
 
+                        if !appState.nowPlaying.isEmpty {
+                            nowPlayingSection
+                        }
+
                         if !appState.queue.isEmpty {
                             activeQueueSection
                         }
@@ -139,6 +143,43 @@ struct HomeView: View {
         .padding(14)
         .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.moviesCyan.opacity(0.3)))
+    }
+
+    private var nowPlayingSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("Now Playing (\(appState.nowPlaying.count))", systemImage: "play.tv.fill")
+                    .font(.headline)
+                    .foregroundStyle(MuseTheme.tvIndigo)
+                Spacer()
+            }
+            ForEach(appState.nowPlaying) { stream in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(stream.displayTitle)
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                            Text("\(stream.name ?? "User") · \(stream.serverName) · \(stream.player ?? stream.serverKind)")
+                                .font(.caption2)
+                                .foregroundStyle(MuseTheme.textSecondary)
+                        }
+                        Spacer()
+                        Button("Stop") {
+                            Task { await appState.stopPlayback(stream) }
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(MuseTheme.danger)
+                        .controlSize(.mini)
+                    }
+                    ProgressView(value: stream.progress)
+                        .tint(MuseTheme.tvIndigo)
+                }
+                .padding(12)
+                .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(MuseTheme.tvIndigo.opacity(0.3)))
+            }
+        }
     }
 
     private var activeQueueSection: some View {

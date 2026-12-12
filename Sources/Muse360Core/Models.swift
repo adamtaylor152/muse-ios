@@ -541,3 +541,73 @@ public struct AppOfflineSnapshot: Codable, Sendable, Equatable {
         self.droppingToday = droppingToday
     }
 }
+
+// MARK: - Milestone 3: Smart Collections, Quality Targets, Media Servers, Live Sessions & Notifications
+
+public struct SmartCollectionDTO: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let description: String?
+    public let mediaType: String?
+    public let enabled: Bool?
+    public let inSeason: Bool?
+    public let matchCount: Int?
+    public let previewPosters: [String]?
+}
+
+public struct QualityTargetDTO: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let isDefault: Bool?
+    public let titles: Int?
+}
+
+public struct MediaServerUnmatchedDTO: Codable, Sendable, Equatable {
+    public let movie: Int
+    public let show: Int
+}
+
+public struct MediaServerDTO: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let kind: String
+    public let name: String
+    public let unmatched: MediaServerUnmatchedDTO?
+}
+
+public struct NowPlayingSessionDTO: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let serverId: String
+    public let serverName: String
+    public let serverKind: String
+    public let name: String?
+    public let mediaType: String?
+    public let title: String
+    public let showTitle: String?
+    public let season: Int?
+    public let episode: Int?
+    public let state: String
+    public let positionMs: Double?
+    public let durationMs: Double?
+    public let decision: String?
+    public let player: String?
+
+    public var progress: Double {
+        guard let pos = positionMs, let dur = durationMs, dur > 0 else { return 0 }
+        return min(max(pos / dur, 0), 1)
+    }
+
+    public var displayTitle: String {
+        if let show = showTitle, let s = season, let e = episode {
+            return "\(show) · S\(String(format: "%02d", s))E\(String(format: "%02d", e))"
+        }
+        return title
+    }
+}
+
+public struct NotificationChannelDTO: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let name: String
+    public let kind: String
+    public let eventTypes: [String]
+    public let enabled: Bool
+}

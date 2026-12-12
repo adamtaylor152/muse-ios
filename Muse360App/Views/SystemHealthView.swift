@@ -12,8 +12,14 @@ struct SystemHealthView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         if let status = appState.systemStatus {
                             runtimeCard(status.runtime)
+                            if !appState.mediaServers.isEmpty {
+                                mediaServersCard
+                            }
                             disksCard(status.disks)
                             integrationsCard(indexers: status.indexers, clients: status.clients)
+                            if !appState.notificationChannels.isEmpty {
+                                notificationsCard
+                            }
                             tasksCard(status.tasks)
                         } else {
                             ContentUnavailableView(
@@ -57,6 +63,59 @@ struct SystemHealthView: View {
             LabeledContent("FFprobe", value: rt.ffprobeAvailable ? "Available" : "Missing")
         }
         .font(.subheadline)
+        .padding(14)
+        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
+    }
+
+    private var mediaServersCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Media Servers").font(.headline)
+                Spacer()
+                Button("Sync All") {
+                    Task { await appState.syncMediaServers() }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.mini)
+            }
+            ForEach(appState.mediaServers) { srv in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(srv.name).font(.subheadline.weight(.semibold))
+                        Text(srv.kind.capitalized).font(.caption2).foregroundStyle(MuseTheme.textSecondary)
+                    }
+                    Spacer()
+                    let unmatched = (srv.unmatched?.movie ?? 0) + (srv.unmatched?.show ?? 0)
+                    Text(unmatched == 0 ? "Matched" : "\(unmatched) unmatched")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(unmatched == 0 ? MuseTheme.success : MuseTheme.warning)
+                }
+            }
+        }
+        .padding(14)
+        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
+    }
+
+    private var notificationsCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Notification Channels").font(.headline)
+            ForEach(appState.notificationChannels) { ch in
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(ch.name).font(.subheadline.weight(.semibold))
+                        Text("\(ch.kind.capitalized) · \(ch.eventTypes.count) events")
+                            .font(.caption2)
+                            .foregroundStyle(MuseTheme.textSecondary)
+                    }
+                    Spacer()
+                    Text(ch.enabled ? "Active" : "Paused")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(ch.enabled ? MuseTheme.success : MuseTheme.textSecondary)
+                }
+            }
+        }
         .padding(14)
         .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))

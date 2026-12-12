@@ -1,0 +1,15 @@
+[
+  {
+    "id": "col-001",
+    "name": "4K Sci-Fi Classics",
+    "description": "Top-rated sci-fi films in 2160p HDR",
+    "mediaType": "movie",
+    "enabled": true,
+    "inSeason": true,
+    "matchCount": 18,
+    "previewPosters": [
+      "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+      "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg"
+    ]
+  }
+]

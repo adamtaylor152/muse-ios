@@ -25,63 +25,68 @@ struct LibraryView: View {
                 VStack(spacing: 12) {
                     Picker("Media Type", selection: $mediaType) {
                         Text("Movies (\(appState.totalMovies))").tag("movie")
-                        Text("TV Shows (\(appState.totalTVShows))").tag("tv")
+                        Text("TV (\(appState.totalTVShows))").tag("tv")
+                        Text("Collections (\(appState.smartCollections.count))").tag("collections")
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal, 16)
 
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            filterChip("All", value: "all")
-                            filterChip("Available", value: "available")
-                            filterChip("Wanted", value: "wanted")
-                            filterChip("Skipped", value: "skipped")
+                    if mediaType == "collections" {
+                        collectionsList
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                filterChip("All", value: "all")
+                                filterChip("Available", value: "available")
+                                filterChip("Wanted", value: "wanted")
+                                filterChip("Skipped", value: "skipped")
+                            }
+                            .padding(.horizontal, 16)
                         }
-                        .padding(.horizontal, 16)
-                    }
 
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], spacing: 14) {
-                            ForEach(filteredItems) { item in
-                                Button {
-                                    selectedWork = item
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        ZStack(alignment: .topTrailing) {
-                                            PosterImageView(url: appState.posterURL(item.posterPath, width: 342), title: item.title)
-                                                .aspectRatio(2 / 3, contentMode: .fit)
-                                            statusBadge(item.status)
-                                                .padding(6)
-                                        }
-                                        Text(item.title)
-                                            .font(.caption.weight(.semibold))
-                                            .foregroundStyle(.white)
-                                            .lineLimit(1)
-                                        HStack(spacing: 4) {
-                                            if let year = item.year {
-                                                Text("\(year)")
-                                                    .font(.caption2)
-                                                    .foregroundStyle(MuseTheme.textSecondary)
+                        ScrollView {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], spacing: 14) {
+                                ForEach(filteredItems) { item in
+                                    Button {
+                                        selectedWork = item
+                                    } label: {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ZStack(alignment: .topTrailing) {
+                                                PosterImageView(url: appState.posterURL(item.posterPath, width: 342), title: item.title)
+                                                    .aspectRatio(2 / 3, contentMode: .fit)
+                                                statusBadge(item.status)
+                                                    .padding(6)
                                             }
-                                            if let eps = item.episodes {
-                                                Text("\(eps.have)/\(eps.total)")
-                                                    .font(.caption2.weight(.semibold))
-                                                    .foregroundStyle(MuseTheme.tvIndigo)
-                                            } else if let res = item.resolution {
-                                                Text(res)
-                                                    .font(.caption2.weight(.bold))
-                                                    .foregroundStyle(MuseTheme.moviesCyan)
+                                            Text(item.title)
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(.white)
+                                                .lineLimit(1)
+                                            HStack(spacing: 4) {
+                                                if let year = item.year {
+                                                    Text("\(year)")
+                                                        .font(.caption2)
+                                                        .foregroundStyle(MuseTheme.textSecondary)
+                                                }
+                                                if let eps = item.episodes {
+                                                    Text("\(eps.have)/\(eps.total)")
+                                                        .font(.caption2.weight(.semibold))
+                                                        .foregroundStyle(MuseTheme.tvIndigo)
+                                                } else if let res = item.resolution {
+                                                    Text(res)
+                                                        .font(.caption2.weight(.bold))
+                                                        .foregroundStyle(MuseTheme.moviesCyan)
+                                                }
                                             }
                                         }
                                     }
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
+                            .padding(16)
                         }
-                        .padding(16)
-                    }
-                    .refreshable {
-                        await appState.refreshAll()
+                        .refreshable {
+                            await appState.refreshAll()
+                        }
                     }
                 }
             }
@@ -90,6 +95,50 @@ struct LibraryView: View {
             .sheet(item: $selectedWork) { item in
                 WorkDetailSheet(entry: item)
             }
+        }
+    }
+
+    private var collectionsList: some View {
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                HStack {
+                    Text("Smart Collections").font(.headline)
+                    Spacer()
+                    Button("Sync All") {
+                        Task { await appState.syncSmartCollections() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(MuseTheme.tvIndigo)
+                    .controlSize(.small)
+                }
+                if appState.smartCollections.isEmpty {
+                    ContentUnavailableView("No Smart Collections", systemImage: "rectangle.stack", description: Text("Create dynamic rules in Muse 360 to sync collections across Plex, Jellyfin, and Emby."))
+                }
+                ForEach(appState.smartCollections) { col in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(col.name).font(.subheadline.weight(.bold))
+                            Spacer()
+                            Text("\(col.matchCount ?? 0) titles")
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(MuseTheme.moviesCyan.opacity(0.2), in: Capsule())
+                                .foregroundStyle(MuseTheme.moviesCyan)
+                        }
+                        if let desc = col.description, !desc.isEmpty {
+                            Text(desc).font(.caption).foregroundStyle(MuseTheme.textSecondary)
+                        }
+                    }
+                    .padding(12)
+                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                }
+            }
+            .padding(16)
+        }
+        .refreshable {
+            await appState.refreshAll()
         }
     }
 
@@ -127,6 +176,7 @@ struct WorkDetailSheet: View {
 
     @State private var detail: WorkDetailResponse?
     @State private var monitored: Bool
+    @State private var selectedTargetId: String
     @State private var busy = false
     @State private var showInteractiveSearch = false
     @State private var showReportIssue = false
@@ -134,6 +184,7 @@ struct WorkDetailSheet: View {
     init(entry: LibraryEntry) {
         self.entry = entry
         self._monitored = State(initialValue: entry.monitored)
+        self._selectedTargetId = State(initialValue: entry.targetId ?? "")
     }
 
     var body: some View {
@@ -174,6 +225,21 @@ struct WorkDetailSheet: View {
                                             await appState.refreshAll()
                                         }
                                     }
+
+                                if !appState.qualityTargets.isEmpty {
+                                    Picker("Quality Target", selection: $selectedTargetId) {
+                                        Text("Default Target").tag("")
+                                        ForEach(appState.qualityTargets) { tgt in
+                                            Text(tgt.name).tag(tgt.id)
+                                        }
+                                    }
+                                    .pickerStyle(.menu)
+                                    .onChange(of: selectedTargetId) { _, newId in
+                                        Task {
+                                            await appState.updateWorkTarget(workId: entry.id, targetId: newId.isEmpty ? nil : newId)
+                                        }
+                                    }
+                                }
                             }
                         }
 

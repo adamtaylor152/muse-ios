@@ -1,0 +1,14 @@
+[
+  {
+    "id": "ms-plex-1",
+    "kind": "plex",
+    "name": "Living Room Plex",
+    "unmatched": { "movie": 0, "show": 1 }
+  },
+  {
+    "id": "ms-jf-1",
+    "kind": "jellyfin",
+    "name": "Home Jellyfin",
+    "unmatched": { "movie": 0, "show": 0 }
+  }
+]
