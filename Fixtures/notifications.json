@@ -1,0 +1,9 @@
+[
+  {
+    "id": "notif-1",
+    "name": "Household Discord",
+    "kind": "discord",
+    "eventTypes": ["grab", "import", "dropping.today", "request.created"],
+    "enabled": true
+  }
+]

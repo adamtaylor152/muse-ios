@@ -1,0 +1,19 @@
+[
+  {
+    "id": "sess-9001",
+    "serverId": "ms-plex-1",
+    "serverName": "Living Room Plex",
+    "serverKind": "plex",
+    "name": "alex",
+    "mediaType": "episode",
+    "title": "Hello, Ms. Cobel",
+    "showTitle": "Severance",
+    "season": 2,
+    "episode": 1,
+    "state": "playing",
+    "positionMs": 1140000,
+    "durationMs": 3120000,
+    "decision": "direct play",
+    "player": "Apple TV 4K"
+  }
+]

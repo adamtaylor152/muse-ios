@@ -31,6 +31,11 @@ final class AppState {
     var calendar: [CalendarEntryDTO] = []
     var releaseRadar: [ReleaseRadarEntryDTO] = []
     var issues: [MediaIssueDTO] = []
+    var smartCollections: [SmartCollectionDTO] = []
+    var qualityTargets: [QualityTargetDTO] = []
+    var mediaServers: [MediaServerDTO] = []
+    var nowPlaying: [NowPlayingSessionDTO] = []
+    var notificationChannels: [NotificationChannelDTO] = []
     var systemStatus: SystemStatusResponse?
 
     // Deep link pairing prefill
@@ -128,6 +133,11 @@ final class AppState {
         async let issuesTask = try? api.fetchIssues()
         async let droppingTask = try? api.fetchDroppingToday()
         async let trendingTask = try? api.fetchTrending()
+        async let collectionsTask = try? api.fetchSmartCollections()
+        async let targetsTask = try? api.fetchQualityTargets()
+        async let serversTask = try? api.fetchMediaServers()
+        async let nowPlayingTask = try? api.fetchNowPlaying()
+        async let notifTask = try? api.fetchNotifications()
         async let statusTask = try? api.fetchSystemStatus()
 
         if let mp = await moviePageTask {
@@ -145,6 +155,11 @@ final class AppState {
         if let iss = await issuesTask { issues = iss }
         if let drop = await droppingTask { droppingToday = drop }
         if let t = await trendingTask { trending = t }
+        if let cols = await collectionsTask { smartCollections = cols }
+        if let tgts = await targetsTask { qualityTargets = tgts }
+        if let srvs = await serversTask { mediaServers = srvs }
+        if let np = await nowPlayingTask { nowPlaying = np }
+        if let nc = await notifTask { notificationChannels = nc }
         systemStatus = await statusTask
         activeRoute = await api.currentRoute()
 
@@ -313,6 +328,55 @@ final class AppState {
         do {
             try await api.triggerBackgroundTask(kind: task.kind)
             showToast("Queued \(task.label)")
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func syncSmartCollections() async {
+        do {
+            try await api.syncSmartCollections()
+            showToast("Smart Collections sync queued")
+            smartCollections = (try? await api.fetchSmartCollections()) ?? smartCollections
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    @discardableResult
+    func updateWorkTarget(workId: String, targetId: String?) async -> Bool {
+        do {
+            try await api.updateWorkTarget(workId: workId, targetId: targetId)
+            showToast("Updated quality target")
+            await refreshAll()
+            return true
+        } catch {
+            showToast(error.localizedDescription)
+            return false
+        }
+    }
+
+    func refreshNowPlaying() async {
+        guard isSignedIn else { return }
+        if let streams = try? await api.fetchNowPlaying() {
+            nowPlaying = streams
+        }
+    }
+
+    func syncMediaServers() async {
+        do {
+            try await api.syncMediaServers()
+            showToast("Media server sync started")
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func stopPlayback(_ session: NowPlayingSessionDTO) async {
+        do {
+            try await api.stopPlaybackSession(serverId: session.serverId, sessionId: session.id, reason: "Stopped from Muse 360 iOS")
+            showToast("Stopped stream for \(session.name ?? session.displayTitle)")
+            nowPlaying = (try? await api.fetchNowPlaying()) ?? nowPlaying
         } catch {
             showToast(error.localizedDescription)
         }

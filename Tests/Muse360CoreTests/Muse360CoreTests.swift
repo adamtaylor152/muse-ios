@@ -114,3 +114,26 @@ private func fixtureData(_ filename: String) throws -> Data {
     store.clear()
     #expect(store.load() == nil)
 }
+
+@Test func decodesMilestone3CollectionsTargetsMediaServersNowPlayingAndNotifications() throws {
+    let cols = try JSONDecoder().decode([SmartCollectionDTO].self, from: fixtureData("smart-collections.json"))
+    #expect(cols.count == 1)
+    #expect(cols[0].matchCount == 18)
+
+    let targets = try JSONDecoder().decode([QualityTargetDTO].self, from: fixtureData("quality-targets.json"))
+    #expect(targets.count == 2)
+    #expect(targets[0].isDefault == true)
+
+    let servers = try JSONDecoder().decode([MediaServerDTO].self, from: fixtureData("media-servers.json"))
+    #expect(servers.count == 2)
+    #expect(servers[0].unmatched?.show == 1)
+
+    let playing = try JSONDecoder().decode([NowPlayingSessionDTO].self, from: fixtureData("now-playing.json"))
+    #expect(playing.count == 1)
+    #expect(playing[0].displayTitle == "Severance · S02E01")
+    #expect(playing[0].progress > 0.35)
+
+    let channels = try JSONDecoder().decode([NotificationChannelDTO].self, from: fixtureData("notifications.json"))
+    #expect(channels.count == 1)
+    #expect(channels[0].kind == "discord")
+}
