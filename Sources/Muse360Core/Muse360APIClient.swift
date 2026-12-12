@@ -279,6 +279,84 @@ public actor Muse360APIClient {
         _ = try await requestRaw("/api/system/tasks/\(kind)/run", method: "POST")
     }
 
+    // MARK: - Milestone 2: Interactive Releases, Release Radar & Media Issues
+
+    public func fetchWorkReleases(
+        workId: String,
+        season: Int? = nil,
+        episode: Int? = nil,
+        query: String? = nil,
+        fresh: Bool = false
+    ) async throws -> [WorkReleaseDecisionDTO] {
+        var parts: [String] = []
+        if let season { parts.append("season=\(season)") }
+        if let episode { parts.append("episode=\(episode)") }
+        if let q = query?.trimmingCharacters(in: .whitespacesAndNewlines), !q.isEmpty,
+           let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
+            parts.append("q=\(enc)")
+        }
+        if fresh { parts.append("fresh=1") }
+        let suffix = parts.isEmpty ? "" : "?\(parts.joined(separator: "&"))"
+        return try await request("/api/works/\(workId)/releases\(suffix)")
+    }
+
+    public func grabRelease(workId: String, decision: WorkReleaseDecisionDTO) async throws {
+        struct GrabReleasePayload: Encodable {
+            let title: String
+            let downloadUrl: String
+            let `protocol`: String
+            let guid: String?
+            let indexer: String?
+            let size: Double?
+        }
+        struct GrabBody: Encodable {
+            let release: GrabReleasePayload
+            let unitIds: [String]?
+            let verdict: String?
+        }
+        let payload = GrabReleasePayload(
+            title: decision.release.title,
+            downloadUrl: decision.release.downloadUrl,
+            protocol: decision.release.protocolName,
+            guid: decision.release.guid,
+            indexer: decision.release.indexer,
+            size: decision.release.size
+        )
+        let body = GrabBody(
+            release: payload,
+            unitIds: decision.unitIds?.isEmpty == false ? decision.unitIds : nil,
+            verdict: decision.verdict
+        )
+        _ = try await requestRaw("/api/works/\(workId)/grab", method: "POST", body: body)
+    }
+
+    public func blocklistRelease(workId: String, title: String, guid: String? = nil, reason: String? = nil) async throws {
+        struct Body: Encodable { let title: String; let guid: String?; let reason: String? }
+        _ = try await requestRaw("/api/works/\(workId)/blocklist", method: "POST", body: Body(title: title, guid: guid, reason: reason))
+    }
+
+    public func fetchReleaseRadar(daysAhead: Int = 120, daysBehind: Int = 14) async throws -> [ReleaseRadarEntryDTO] {
+        try await request("/api/release-radar?daysAhead=\(daysAhead)&daysBehind=\(daysBehind)")
+    }
+
+    public func fetchIssues(status: String? = nil) async throws -> [MediaIssueDTO] {
+        let qs = status.map { "?status=\($0)" } ?? ""
+        return try await request("/api/issues\(qs)")
+    }
+
+    public func createIssue(workId: String, kind: String, message: String) async throws {
+        struct Body: Encodable { let workId: String; let kind: String; let message: String }
+        _ = try await requestRaw("/api/issues", method: "POST", body: Body(workId: workId, kind: kind, message: message))
+    }
+
+    public func resolveIssue(id: String) async throws {
+        _ = try await requestRaw("/api/issues/\(id)/resolve", method: "POST", body: [String: String]())
+    }
+
+    public func replaceIssue(id: String) async throws {
+        _ = try await requestRaw("/api/issues/\(id)/replace", method: "POST", body: [String: String]())
+    }
+
     // MARK: - Dual LAN/WAN Routing + Silent Refresh
 
     private func resolveBaseUrl(for session: StoredServerSession) async -> String {

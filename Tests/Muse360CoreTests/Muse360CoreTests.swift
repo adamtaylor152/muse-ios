@@ -72,3 +72,45 @@ private func fixtureData(_ filename: String) throws -> Data {
     #expect(parsed?.serverUrl == "https://muse.example.com")
     #expect(parsed?.code == "PAIR9988")
 }
+
+@Test func decodesMilestone2ReleasesRadarAndIssuesFixtures() throws {
+    let releases = try JSONDecoder().decode([WorkReleaseDecisionDTO].self, from: fixtureData("work-releases.json"))
+    #expect(releases.count == 2)
+    #expect(releases[0].accepted == true)
+    #expect(releases[0].facts?.resolution == "2160p")
+    #expect(releases[1].rejections.contains("dvNoHdr"))
+
+    let radar = try JSONDecoder().decode([ReleaseRadarEntryDTO].self, from: fixtureData("release-radar.json"))
+    #expect(radar.count == 1)
+    #expect(radar[0].nextKind == "digital")
+    #expect(radar[0].daysUntil == 6)
+
+    let issues = try JSONDecoder().decode([MediaIssueDTO].self, from: fixtureData("issues.json"))
+    #expect(issues.count == 1)
+    #expect(issues[0].kind == "subtitles")
+    #expect(issues[0].status == "open")
+}
+
+@Test func persistsAndReloadsOfflineSnapshot() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("muse360-test-\(UUID().uuidString)")
+    let store = OfflineSnapshotStore(directory: dir)
+    let snap = AppOfflineSnapshot(
+        serverName: "Home Muse 360",
+        totalMovies: 42,
+        totalTVShows: 15,
+        movies: [],
+        tvShows: [],
+        queue: [],
+        calendar: [],
+        releaseRadar: [],
+        requests: [],
+        issues: [],
+        droppingToday: nil
+    )
+    store.save(snap)
+    let loaded = store.load()
+    #expect(loaded?.serverName == "Home Muse 360")
+    #expect(loaded?.totalMovies == 42)
+    store.clear()
+    #expect(store.load() == nil)
+}

@@ -128,6 +128,8 @@ struct WorkDetailSheet: View {
     @State private var detail: WorkDetailResponse?
     @State private var monitored: Bool
     @State private var busy = false
+    @State private var showInteractiveSearch = false
+    @State private var showReportIssue = false
 
     init(entry: LibraryEntry) {
         self.entry = entry
@@ -203,6 +205,28 @@ struct WorkDetailSheet: View {
                         }
                         .disabled(busy)
 
+                        HStack(spacing: 10) {
+                            Button {
+                                showInteractiveSearch = true
+                            } label: {
+                                Label("Interactive Search", systemImage: "list.bullet.rectangle")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(MuseTheme.moviesCyan)
+
+                            Button {
+                                showReportIssue = true
+                            } label: {
+                                Label("Report Issue", systemImage: "exclamationmark.triangle")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(MuseTheme.warning)
+                        }
+
                         if let overview = detail?.overview ?? entry.overview, !overview.isEmpty {
                             Text(overview)
                                 .font(.subheadline)
@@ -261,6 +285,12 @@ struct WorkDetailSheet: View {
             }
             .task {
                 detail = try? await appState.api.fetchWorkDetail(id: entry.id)
+            }
+            .sheet(isPresented: $showInteractiveSearch) {
+                InteractiveSearchSheet(entry: entry)
+            }
+            .sheet(isPresented: $showReportIssue) {
+                ReportIssueSheet(entry: entry)
             }
         }
     }

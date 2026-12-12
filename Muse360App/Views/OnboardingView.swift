@@ -8,6 +8,7 @@ struct OnboardingView: View {
     @State private var password = ""
     @State private var pairingCode = ""
     @State private var usePairingCode = false
+    @State private var showQRScanner = false
     @State private var discovered: ServerDiscoveryInfo?
     @State private var probing = false
 
@@ -88,11 +89,22 @@ struct OnboardingView: View {
                             .pickerStyle(.segmented)
 
                             if usePairingCode {
-                                TextField("8-character pairing code", text: $pairingCode)
-                                    .textInputAutocapitalization(.characters)
-                                    .autocorrectionDisabled()
-                                    .padding(12)
-                                    .background(MuseTheme.elevated, in: RoundedRectangle(cornerRadius: 12))
+                                HStack(spacing: 8) {
+                                    TextField("8-character pairing code", text: $pairingCode)
+                                        .textInputAutocapitalization(.characters)
+                                        .autocorrectionDisabled()
+                                        .padding(12)
+                                        .background(MuseTheme.elevated, in: RoundedRectangle(cornerRadius: 12))
+
+                                    Button {
+                                        showQRScanner = true
+                                    } label: {
+                                        Image(systemName: "qrcode.viewfinder")
+                                            .font(.title3)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(MuseTheme.moviesCyan)
+                                }
                             } else {
                                 TextField("Username", text: $username)
                                     .textInputAutocapitalization(.never)
@@ -149,6 +161,16 @@ struct OnboardingView: View {
                 if let c = appState.pendingPairingCode {
                     pairingCode = c
                     usePairingCode = true
+                }
+            }
+            .sheet(isPresented: $showQRScanner) {
+                QRScannerSheet { payload in
+                    serverUrl = payload.serverUrl
+                    pairingCode = payload.code
+                    usePairingCode = true
+                    Task {
+                        await appState.redeemPairing(serverUrl: payload.serverUrl, code: payload.code)
+                    }
                 }
             }
         }

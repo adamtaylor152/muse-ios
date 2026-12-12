@@ -1,0 +1,74 @@
+[
+  {
+    "rank": 1,
+    "release": {
+      "title": "Interstellar.2014.2160p.UHD.BluRay.REMUX.HDR.HEVC.DTS-HD.MA.5.1-EPSiLON",
+      "downloadUrl": "https://indexer.example.com/getnzb/abc123",
+      "protocol": "usenet",
+      "guid": "nzb-abc123",
+      "indexer": "NZBgeek",
+      "size": 68451041280,
+      "seeders": null,
+      "ageDays": 42
+    },
+    "accepted": true,
+    "verdict": "Matches Best 4K Cinema target (2160p Remux + HDR10 + DTS-HD MA)",
+    "rejections": [],
+    "matches": ["2160p", "Remux", "HDR10"],
+    "misses": [],
+    "unitIds": [],
+    "facts": {
+      "quality": "2160p remux",
+      "resolution": "2160p",
+      "source": "remux",
+      "codec": "hevc",
+      "hdr": ["hdr10"],
+      "audio": ["dts-hd ma", "5.1"],
+      "edition": "IMAX",
+      "service": null,
+      "proper": false,
+      "languages": ["en"],
+      "group": "EPSiLON",
+      "season": null,
+      "episodes": null,
+      "seasonPack": false,
+      "title": "Interstellar"
+    }
+  },
+  {
+    "rank": 2,
+    "release": {
+      "title": "Interstellar.2014.2160p.WEB-DL.DV.H.265-NOFALLBACK",
+      "downloadUrl": "magnet:?xt=urn:btih:0123456789abcdef",
+      "protocol": "torrent",
+      "guid": "tor-999",
+      "indexer": "TorrentLeech",
+      "size": 19327352832,
+      "seeders": 84,
+      "ageDays": 12
+    },
+    "accepted": false,
+    "verdict": "Rejected: Dolby Vision Profile 5 without HDR10 fallback",
+    "rejections": ["dvNoHdr"],
+    "matches": ["2160p"],
+    "misses": ["HDR10"],
+    "unitIds": [],
+    "facts": {
+      "quality": "2160p web-dl",
+      "resolution": "2160p",
+      "source": "web-dl",
+      "codec": "hevc",
+      "hdr": ["dv"],
+      "audio": ["ddp", "5.1"],
+      "edition": null,
+      "service": null,
+      "proper": false,
+      "languages": ["en"],
+      "group": "NOFALLBACK",
+      "season": null,
+      "episodes": null,
+      "seasonPack": false,
+      "title": "Interstellar"
+    }
+  }
+]
