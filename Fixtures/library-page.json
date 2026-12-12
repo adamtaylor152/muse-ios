@@ -1,0 +1,50 @@
+{
+  "total": 2,
+  "items": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "movie",
+      "kind": "movie",
+      "tmdbId": 157336,
+      "title": "Interstellar",
+      "year": 2014,
+      "monitored": true,
+      "addedAt": "2026-12-10T18:00:00Z",
+      "status": "available",
+      "overview": "A team of explorers travel through a wormhole in space in an attempt to ensure humanity's survival.",
+      "posterPath": "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+      "backdropPath": "/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
+      "path": "/media/movies/Interstellar (2014)",
+      "targetId": "tgt-4k-cinema",
+      "ordering": "aired",
+      "versions": ["1080p Travel"],
+      "sizeOnDisk": 26843545600,
+      "episodes": null,
+      "resolution": "2160p"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "type": "tv",
+      "kind": "series",
+      "tmdbId": 95396,
+      "title": "Severance",
+      "year": 2022,
+      "monitored": true,
+      "addedAt": "2026-12-11T12:30:00Z",
+      "status": "wanted",
+      "overview": "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.",
+      "posterPath": "/pPHpeI2X1qEd1CS1SeyrdhZ4qnT.jpg",
+      "backdropPath": "/sMp34cNKjIb18UBOCoAv4DpCxwY.jpg",
+      "path": "/media/tv/Severance (2022)",
+      "targetId": "tgt-4k-tv",
+      "ordering": "aired",
+      "versions": [],
+      "sizeOnDisk": 12456000000,
+      "episodes": { "have": 9, "total": 19 },
+      "resolution": "1080p"
+    }
+  ],
+  "decades": [2010, 2020],
+  "genres": ["Drama", "Sci-Fi"],
+  "tags": ["4k", "hdr"]
+}

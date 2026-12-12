@@ -1,0 +1,23 @@
+[
+  {
+    "id": "req-001",
+    "status": "pending",
+    "seasons": [1, 2],
+    "is4k": true,
+    "note": "For weekend movie night",
+    "createdAt": "2026-12-12T17:00:00Z",
+    "decidedAt": null,
+    "workId": "55555555-5555-4555-8555-555555555555",
+    "title": "Dune: Part Two",
+    "year": 2024,
+    "kind": "movie",
+    "tmdbId": "693134",
+    "posterPath": "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
+    "backdropPath": null,
+    "userId": "u-1",
+    "username": "alex",
+    "voteCount": 2,
+    "votedByMe": true,
+    "autoApproveVotes": 3
+  }
+]

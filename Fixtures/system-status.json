@@ -1,0 +1,55 @@
+{
+  "runtime": {
+    "museVersion": "0.5.0",
+    "nodeVersion": "v24.1.0",
+    "platform": "linux",
+    "uptimeSeconds": 86420,
+    "memoryRssBytes": 214748364,
+    "ffprobeAvailable": true,
+    "workerEnabled": true,
+    "pendingReleases": 1
+  },
+  "disks": [
+    {
+      "id": "rf-1",
+      "path": "/media/movies",
+      "kind": "movie",
+      "works": 412,
+      "exists": true,
+      "totalBytes": 16000000000000,
+      "freeBytes": 4200000000000,
+      "usedBytes": 11800000000000,
+      "usedPct": 74,
+      "lowSpace": false
+    }
+  ],
+  "indexers": [
+    {
+      "id": "idx-1",
+      "name": "NZBgeek",
+      "implementation": "newznab",
+      "enabled": true,
+      "inCooldown": false
+    }
+  ],
+  "clients": [
+    {
+      "id": "cli-1",
+      "name": "qBittorrent",
+      "implementation": "qbittorrent",
+      "enabled": true,
+      "category": "muse"
+    }
+  ],
+  "tasks": [
+    {
+      "kind": "rss-sync",
+      "label": "RSS Sync",
+      "lastStatus": "done",
+      "lastFinishedAt": "2026-12-12T19:00:00Z",
+      "lastError": null,
+      "queued": 0,
+      "running": 0
+    }
+  ]
+}
