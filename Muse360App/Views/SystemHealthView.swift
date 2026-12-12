@@ -7,7 +7,7 @@ struct SystemHealthView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                MuseTheme.bgBase.ignoresSafeArea()
+                MuseAmbientBackdrop(intensity: 0.8)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         if let status = appState.systemStatus {
@@ -68,8 +68,7 @@ struct SystemHealthView: View {
         }
         .font(.subheadline)
         .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
+        .museCard(cornerRadius: 16)
     }
 
     private var mediaServersCard: some View {
@@ -98,8 +97,7 @@ struct SystemHealthView: View {
             }
         }
         .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
+        .museCard(cornerRadius: 16)
     }
 
     private var notificationsCard: some View {
@@ -121,8 +119,7 @@ struct SystemHealthView: View {
             }
         }
         .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
+        .museCard(cornerRadius: 16)
     }
 
     private func disksCard(_ disks: [DiskStatusDTO]) -> some View {
@@ -146,8 +143,7 @@ struct SystemHealthView: View {
             }
         }
         .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
+        .museCard(cornerRadius: 16)
     }
 
     private func integrationsCard(indexers: [IndexerStatusDTO], clients: [DownloadClientStatusDTO]) -> some View {
@@ -173,8 +169,7 @@ struct SystemHealthView: View {
             }
         }
         .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
+        .museCard(cornerRadius: 16)
     }
 
     private func tasksCard(_ tasks: [BackgroundTaskStatusDTO]) -> some View {
@@ -198,7 +193,6 @@ struct SystemHealthView: View {
             }
         }
         .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
+        .museCard(cornerRadius: 16)
     }
 }

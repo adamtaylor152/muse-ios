@@ -32,10 +32,15 @@ struct Muse360StatusWidgetView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("muse 360")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(cyan)
+            HStack(spacing: 5) {
+                HStack(spacing: 2) {
+                    Text("muse")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                    Text("360")
+                        .font(.caption.weight(.heavy))
+                        .foregroundStyle(LinearGradient(colors: [cyan, indigo], startPoint: .leading, endPoint: .trailing))
+                }
                 Spacer()
                 Text(entry.summary.serverName)
                     .font(.caption2)
@@ -70,7 +75,21 @@ struct Muse360StatusWidgetView: View {
             }
         }
         .padding(4)
-        .containerBackground(Color(red: 12 / 255, green: 12 / 255, blue: 20 / 255), for: .widget)
+        .containerBackground(for: .widget) {
+            ZStack {
+                LinearGradient(
+                    colors: [Color(red: 17 / 255, green: 17 / 255, blue: 28 / 255), Color(red: 7 / 255, green: 7 / 255, blue: 13 / 255)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                RadialGradient(
+                    colors: [cyan.opacity(0.16), .clear],
+                    center: .topLeading,
+                    startRadius: 4,
+                    endRadius: 120
+                )
+            }
+        }
     }
 }
 

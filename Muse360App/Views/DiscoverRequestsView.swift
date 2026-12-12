@@ -9,7 +9,7 @@ struct DiscoverRequestsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                MuseTheme.bgBase.ignoresSafeArea()
+                MuseAmbientBackdrop(intensity: 0.8)
                 VStack(spacing: 12) {
                     Picker("Section", selection: $section) {
                         Text("Discover").tag(0)
@@ -97,9 +97,8 @@ struct DiscoverRequestsView: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(12)
-                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                    .padding(14)
+                    .museCard(cornerRadius: 16)
                 }
             }
             .padding(16)
@@ -177,9 +176,8 @@ struct DiscoverRequestsView: View {
                             }
                         }
                     }
-                    .padding(12)
-                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                    .padding(14)
+                    .museCard(cornerRadius: 16)
                 }
             }
             .padding(16)

@@ -8,7 +8,7 @@ struct ActivityCalendarView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                MuseTheme.bgBase.ignoresSafeArea()
+                MuseAmbientBackdrop(intensity: 0.8)
                 VStack(spacing: 12) {
                     Picker("Activity View", selection: $tab) {
                         Text("Queue (\(appState.queue.count))").tag(0)
@@ -40,7 +40,9 @@ struct ActivityCalendarView: View {
                 ForEach(appState.queue) { item in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text(item.title).font(.subheadline.weight(.bold))
+                            Text(item.title)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(MuseTheme.textPrimary)
                             Spacer()
                             Text("\(Int(item.progress * 100))%")
                                 .font(.caption.monospacedDigit().weight(.bold))
@@ -73,9 +75,8 @@ struct ActivityCalendarView: View {
                             .controlSize(.mini)
                         }
                     }
-                    .padding(12)
-                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                    .padding(14)
+                    .museCard(cornerRadius: 16)
                 }
             }
             .padding(16)
@@ -98,6 +99,7 @@ struct ActivityCalendarView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(entry.seriesTitle)
                                 .font(.subheadline.weight(.bold))
+                                .foregroundStyle(MuseTheme.textPrimary)
                             HStack(spacing: 6) {
                                 if let code = entry.episodeCode {
                                     Text(code)
@@ -116,7 +118,7 @@ struct ActivityCalendarView: View {
                                 }
                             }
                             Text(entry.airDate ?? "TBA")
-                                .font(.caption2)
+                                .font(.caption2.monospacedDigit())
                                 .foregroundStyle(MuseTheme.textSecondary)
                         }
                         Spacer()
@@ -124,8 +126,7 @@ struct ActivityCalendarView: View {
                             .foregroundStyle(entry.hasFile ? MuseTheme.success : (entry.downloading ? MuseTheme.moviesCyan : MuseTheme.textSecondary))
                     }
                     .padding(12)
-                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                    .museCard(cornerRadius: 16)
                 }
             }
             .padding(16)
@@ -145,8 +146,10 @@ struct ActivityCalendarView: View {
                     HStack(spacing: 12) {
                         PosterImageView(url: appState.posterURL(entry.posterPath, width: 342), title: entry.title)
                             .frame(width: 52, height: 78)
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(entry.title).font(.subheadline.weight(.bold))
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(entry.title)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(MuseTheme.textPrimary)
                             HStack(spacing: 6) {
                                 Text(entry.nextKind.capitalized)
                                     .font(.caption2.weight(.bold))
@@ -155,14 +158,27 @@ struct ActivityCalendarView: View {
                                     .background(MuseTheme.moviesCyan.opacity(0.2), in: Capsule())
                                     .foregroundStyle(MuseTheme.moviesCyan)
                                 Text(entry.nextDate)
-                                    .font(.caption2)
+                                    .font(.caption2.monospacedDigit())
                                     .foregroundStyle(MuseTheme.textSecondary)
                             }
                             HStack(spacing: 10) {
-                                if let t = entry.theatrical { Text("🎬 \(t)").font(.caption2).foregroundStyle(MuseTheme.textSecondary) }
-                                if let d = entry.digital { Text("☁️ \(d)").font(.caption2).foregroundStyle(MuseTheme.moviesCyan) }
-                                if let p = entry.physical { Text("💿 \(p)").font(.caption2).foregroundStyle(MuseTheme.tvIndigo) }
+                                if let t = entry.theatrical {
+                                    Label(t, systemImage: "film")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(MuseTheme.textSecondary)
+                                }
+                                if let d = entry.digital {
+                                    Label(d, systemImage: "icloud.and.arrow.down")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(MuseTheme.moviesCyan)
+                                }
+                                if let p = entry.physical {
+                                    Label(p, systemImage: "opticaldisc")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(MuseTheme.tvIndigo)
+                                }
                             }
+                            .labelStyle(.titleAndIcon)
                             .lineLimit(1)
                         }
                         Spacer()
@@ -171,8 +187,7 @@ struct ActivityCalendarView: View {
                             .foregroundStyle(entry.hasFile ? MuseTheme.success : MuseTheme.warning)
                     }
                     .padding(12)
-                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                    .museCard(cornerRadius: 16)
                 }
             }
             .padding(16)
@@ -191,7 +206,9 @@ struct ActivityCalendarView: View {
                 ForEach(appState.issues) { issue in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text(issue.title).font(.subheadline.weight(.bold))
+                            Text(issue.title)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(MuseTheme.textPrimary)
                             Spacer()
                             Text(issue.kind.uppercased())
                                 .font(.caption2.weight(.bold))
@@ -225,9 +242,8 @@ struct ActivityCalendarView: View {
                             }
                         }
                     }
-                    .padding(12)
-                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                    .padding(14)
+                    .museCard(cornerRadius: 16)
                 }
             }
             .padding(16)

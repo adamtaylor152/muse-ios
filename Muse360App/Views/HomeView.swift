@@ -8,7 +8,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                MuseTheme.bgBase.ignoresSafeArea()
+                MuseAmbientBackdrop()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         headerBanner
@@ -27,11 +27,11 @@ struct HomeView: View {
                         }
 
                         if !appState.movies.isEmpty {
-                            posterRail(title: "Recently Added Movies", accent: MuseTheme.moviesCyan, items: Array(appState.movies.prefix(12)))
+                            posterRail(title: "Recently Added Movies", icon: "film", accent: MuseTheme.moviesCyan, items: Array(appState.movies.prefix(12)))
                         }
 
                         if !appState.tvShows.isEmpty {
-                            posterRail(title: "Recently Added TV", accent: MuseTheme.tvIndigo, items: Array(appState.tvShows.prefix(12)))
+                            posterRail(title: "Recently Added TV", icon: "tv", accent: MuseTheme.tvIndigo, items: Array(appState.tvShows.prefix(12)))
                         }
                     }
                     .padding(16)
@@ -40,7 +40,20 @@ struct HomeView: View {
                     await appState.refreshAll()
                 }
             }
-            .navigationTitle("muse 360")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(appState.activeRoute == .lan ? MuseTheme.success : MuseTheme.moviesCyan)
+                            .frame(width: 7, height: 7)
+                        Text(appState.activeRoute.rawValue.uppercased())
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(MuseTheme.textPrimary)
+                    }
+                    .padding(.horizontal, 4)
+                }
+            }
             .sheet(item: $selectedWork) { item in
                 WorkDetailSheet(entry: item)
             }
@@ -54,29 +67,46 @@ struct HomeView: View {
     }
 
     private var headerBanner: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(appState.session?.serverName ?? "Muse 360")
-                    .font(.headline)
-                Text("Signed in as \(appState.session?.user.username ?? "user")")
-                    .font(.caption)
-                    .foregroundStyle(MuseTheme.textSecondary)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Muse360Lockup(markSize: 32, fontSize: 22)
+                Spacer()
+                Button {
+                    Task { await appState.refreshAll() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(MuseTheme.moviesCyan)
+                        .frame(width: 34, height: 34)
+                        .background(MuseTheme.elevated, in: Circle())
+                        .overlay(Circle().stroke(MuseTheme.stroke, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Refresh Server Data")
             }
-            Spacer()
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(appState.activeRoute == .lan ? MuseTheme.success : MuseTheme.moviesCyan)
-                    .frame(width: 8, height: 8)
-                Text(appState.activeRoute.rawValue.uppercased())
-                    .font(.caption2.weight(.bold))
+
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(MuseTheme.moviesCyan.opacity(0.14))
+                        .frame(width: 38, height: 38)
+                    Image(systemName: "server.rack")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(MuseTheme.moviesCyan)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(appState.session?.serverName ?? "Muse 360")
+                        .font(.headline)
+                        .foregroundStyle(MuseTheme.textPrimary)
+                    Text("Signed in as \(appState.session?.user.username ?? "user")")
+                        .font(.caption)
+                        .foregroundStyle(MuseTheme.textSecondary)
+                }
+                Spacer()
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(MuseTheme.elevated, in: Capsule())
+            .padding(14)
+            .museCard(cornerRadius: 18)
         }
-        .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.stroke))
     }
 
     private var kpiStrip: some View {
@@ -85,28 +115,34 @@ struct HomeView: View {
             kpiCard(title: "Movies", value: "\(appState.totalMovies)", icon: "film", accent: MuseTheme.moviesCyan)
             kpiCard(title: "TV Shows", value: "\(appState.totalTVShows)", icon: "tv", accent: MuseTheme.tvIndigo)
             kpiCard(title: "Active Queue", value: "\(appState.queue.count)", icon: "arrow.down.circle", accent: MuseTheme.musicViolet)
-            kpiCard(title: "Pending Requests", value: "\(pendingReqs)", icon: "sparkles", accent: MuseTheme.warning)
+            kpiCard(title: "Requests", value: "\(pendingReqs)", icon: "sparkles", accent: MuseTheme.warning)
         }
     }
 
     private func kpiCard(title: String, value: String, icon: String, accent: Color) -> some View {
-        HStack {
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.caption)
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(MuseTheme.textSecondary)
+                    .lineLimit(1)
                 Text(value)
-                    .font(.title2.weight(.bold))
-                    .foregroundStyle(.white)
+                    .font(.title2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(MuseTheme.textPrimary)
+                    .contentTransition(.numericText())
             }
-            Spacer()
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(accent)
+            Spacer(minLength: 4)
+            ZStack {
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(accent.opacity(0.16))
+                    .frame(width: 38, height: 38)
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(accent)
+            }
         }
         .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+        .museCard(cornerRadius: 16)
     }
 
     private func droppingTodayCard(_ drop: DroppingTodayReport) -> some View {
@@ -117,15 +153,18 @@ struct HomeView: View {
                     .foregroundStyle(MuseTheme.moviesCyan)
                 Spacer()
                 Text(drop.date)
-                    .font(.caption)
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(MuseTheme.textSecondary)
             }
             ForEach(drop.movies) { movie in
                 HStack {
-                    Text(movie.title).font(.subheadline.weight(.semibold))
+                    Text(movie.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(MuseTheme.textPrimary)
                     Spacer()
                     Text(movie.releaseType.capitalized)
                         .font(.caption2.weight(.bold))
+                        .foregroundStyle(MuseTheme.moviesCyan)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
                         .background(MuseTheme.moviesCyan.opacity(0.18), in: Capsule())
@@ -135,10 +174,12 @@ struct HomeView: View {
                 HStack {
                     Text("\(ep.showTitle) · S\(String(format: "%02d", ep.season))E\(String(format: "%02d", ep.episode))")
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(MuseTheme.textPrimary)
                     Spacer()
                     if ep.isSeasonPremiere {
                         Text("Premiere")
                             .font(.caption2.weight(.bold))
+                            .foregroundStyle(MuseTheme.tvIndigo)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(MuseTheme.tvIndigo.opacity(0.24), in: Capsule())
@@ -147,8 +188,7 @@ struct HomeView: View {
             }
         }
         .padding(14)
-        .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuseTheme.moviesCyan.opacity(0.3)))
+        .museCard(cornerRadius: 16, accent: MuseTheme.moviesCyan)
     }
 
     private var nowPlayingSection: some View {
@@ -160,11 +200,12 @@ struct HomeView: View {
                 Spacer()
             }
             ForEach(appState.nowPlaying) { stream in
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(stream.displayTitle)
                                 .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(MuseTheme.textPrimary)
                                 .lineLimit(1)
                             Text("\(stream.name ?? "User") · \(stream.serverName) · \(stream.player ?? stream.serverKind)")
                                 .font(.caption2)
@@ -182,21 +223,22 @@ struct HomeView: View {
                         .tint(MuseTheme.tvIndigo)
                 }
                 .padding(12)
-                .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(MuseTheme.tvIndigo.opacity(0.3)))
+                .museCard(cornerRadius: 14, accent: MuseTheme.tvIndigo)
             }
         }
     }
 
     private var activeQueueSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Live Downloads")
+            Label("Live Downloads", systemImage: "arrow.down.circle.fill")
                 .font(.headline)
+                .foregroundStyle(MuseTheme.textPrimary)
             ForEach(appState.queue.prefix(3)) { item in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Text(item.title)
                             .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(MuseTheme.textPrimary)
                             .lineLimit(1)
                         Spacer()
                         Text("\(Int(item.progress * 100))%")
@@ -213,18 +255,27 @@ struct HomeView: View {
                     }
                 }
                 .padding(12)
-                .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(MuseTheme.stroke))
+                .museCard(cornerRadius: 14)
             }
         }
     }
 
-    private func posterRail(title: String, accent: Color, items: [LibraryEntry]) -> some View {
+    private func posterRail(title: String, icon: String, accent: Color, items: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(title).font(.headline)
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(accent)
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(MuseTheme.textPrimary)
                 Spacer()
-                Circle().fill(accent).frame(width: 8, height: 8)
+                Text("\(items.count)")
+                    .font(.caption2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(accent.opacity(0.16), in: Capsule())
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
@@ -233,24 +284,31 @@ struct HomeView: View {
                             selectedWork = item
                         } label: {
                             VStack(alignment: .leading, spacing: 6) {
-                                PosterImageView(url: appState.posterURL(item.posterPath, width: 342), title: item.title)
-                                    .frame(width: 112, height: 168)
-                                Text(item.title)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                HStack(spacing: 4) {
-                                    if let y = item.year {
-                                        Text("\(y)").font(.caption2).foregroundStyle(MuseTheme.textSecondary)
-                                    }
+                                ZStack(alignment: .bottomLeading) {
+                                    PosterImageView(url: appState.posterURL(item.posterPath, width: 342), title: item.title)
+                                        .frame(width: 114, height: 171)
                                     if let res = item.resolution {
                                         Text(res)
-                                            .font(.caption2.weight(.bold))
-                                            .foregroundStyle(accent)
+                                            .font(.system(size: 9, weight: .heavy))
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(.black.opacity(0.76), in: Capsule())
+                                            .overlay(Capsule().stroke(accent.opacity(0.6), lineWidth: 0.75))
+                                            .padding(6)
                                     }
                                 }
+                                Text(item.title)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(MuseTheme.textPrimary)
+                                    .lineLimit(1)
+                                if let y = item.year {
+                                    Text(String(y))
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(MuseTheme.textSecondary)
+                                }
                             }
-                            .frame(width: 112, alignment: .leading)
+                            .frame(width: 114, alignment: .leading)
                         }
                         .buttonStyle(.plain)
                     }

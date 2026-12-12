@@ -27,20 +27,38 @@ struct RootTabView: View {
     var body: some View {
         ZStack(alignment: .top) {
             if sizeClass == .regular {
-                // iPadOS adaptive multi-column sidebar layout
+                // iPadOS adaptive multi-column obsidian sidebar layout
                 NavigationSplitView {
-                    List(MuseSection.allCases, selection: Binding(
+                    List(selection: Binding(
                         get: { Optional(selectedSection) },
                         set: { if let v = $0 { selectedSection = v } }
-                    )) { section in
-                        Label(section.rawValue, systemImage: section.icon)
-                            .badge(section == .activity ? appState.queue.count : 0)
-                            .tag(section)
+                    )) {
+                        Section {
+                            ForEach(MuseSection.allCases) { section in
+                                Label(section.rawValue, systemImage: section.icon)
+                                    .font(.body.weight(selectedSection == section ? .semibold : .regular))
+                                    .badge(section == .activity ? appState.queue.count : 0)
+                                    .tag(section)
+                                    .listRowBackground(
+                                        selectedSection == section
+                                            ? MuseTheme.tvIndigo.opacity(0.22)
+                                            : Color.clear
+                                    )
+                            }
+                        } header: {
+                            Muse360Lockup(markSize: 28, fontSize: 19)
+                                .textCase(nil)
+                                .padding(.bottom, 10)
+                        }
                     }
-                    .navigationTitle("muse 360")
+                    .listStyle(.sidebar)
+                    .scrollContentBackground(.hidden)
+                    .background(MuseTheme.surface.ignoresSafeArea())
+                    .navigationBarTitleDisplayMode(.inline)
                 } detail: {
                     sectionView(selectedSection)
                 }
+                .tint(MuseTheme.moviesCyan)
             } else {
                 TabView(selection: $selectedSection) {
                     HomeView()
@@ -64,19 +82,24 @@ struct RootTabView: View {
                         .tag(MuseSection.system)
                         .tabItem { Label("System", systemImage: "server.rack") }
                 }
+                .tint(MuseTheme.moviesCyan)
             }
 
             if let toast = appState.toastMessage {
-                Text(toast)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(MuseTheme.elevated, in: Capsule())
-                    .overlay(Capsule().stroke(MuseTheme.moviesCyan.opacity(0.6), lineWidth: 1))
-                    .shadow(radius: 12)
-                    .padding(.top, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                HStack(spacing: 8) {
+                    Image(systemName: "info.circle.fill")
+                        .foregroundStyle(MuseTheme.moviesCyan)
+                    Text(toast)
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(MuseTheme.elevated, in: Capsule())
+                .overlay(Capsule().stroke(MuseTheme.moviesCyan.opacity(0.6), lineWidth: 1))
+                .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
+                .padding(.top, 8)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .task {
