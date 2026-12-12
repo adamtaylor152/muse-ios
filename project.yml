@@ -12,7 +12,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -23,6 +23,7 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Muse360App
+      - path: Shared
     info:
       path: Muse360App/Info.plist
       properties:
@@ -35,6 +36,7 @@ targets:
         NSLocalNetworkUsageDescription: Muse 360 connects to your home Muse 360 server over LAN.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: ""
     settings:
@@ -48,11 +50,38 @@ targets:
     dependencies:
       - package: Muse360Kit
         product: Muse360Core
+      - target: Muse360Widgets
+        embed: true
+
+  Muse360Widgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Muse360Widgets
+      - path: Shared
+    info:
+      path: Muse360Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Muse 360 Widgets
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.muse360.app.widgets
+        PRODUCT_NAME: Muse360Widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        SWIFT_STRICT_CONCURRENCY: complete
+    dependencies:
+      - package: Muse360Kit
+        product: Muse360Core
 
 schemes:
   Muse360:
     build:
       targets:
         Muse360: all
+        Muse360Widgets: all
     run:
       config: Debug

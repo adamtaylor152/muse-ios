@@ -40,6 +40,8 @@
 	<string>Muse 360 uses the camera to scan your server's QR pairing code.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Muse 360 connects to your home Muse 360 server over LAN.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

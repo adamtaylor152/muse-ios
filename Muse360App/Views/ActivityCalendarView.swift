@@ -12,15 +12,18 @@ struct ActivityCalendarView: View {
                 VStack(spacing: 12) {
                     Picker("Activity View", selection: $tab) {
                         Text("Queue (\(appState.queue.count))").tag(0)
-                        Text("Calendar (\(appState.calendar.count))").tag(1)
+                        Text("Calendar").tag(1)
+                        Text("Radar").tag(2)
+                        Text("Issues (\(appState.issues.filter { $0.status == "open" }.count))").tag(3)
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal, 16)
 
-                    if tab == 0 {
-                        queueList
-                    } else {
-                        calendarList
+                    switch tab {
+                    case 0: queueList
+                    case 1: calendarList
+                    case 2: releaseRadarList
+                    default: issuesList
                     }
                 }
             }
@@ -119,6 +122,108 @@ struct ActivityCalendarView: View {
                         Spacer()
                         Image(systemName: entry.hasFile ? "checkmark.circle.fill" : (entry.downloading ? "arrow.down.circle.fill" : "clock"))
                             .foregroundStyle(entry.hasFile ? MuseTheme.success : (entry.downloading ? MuseTheme.moviesCyan : MuseTheme.textSecondary))
+                    }
+                    .padding(12)
+                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                }
+            }
+            .padding(16)
+        }
+        .refreshable {
+            await appState.refreshAll()
+        }
+    }
+
+    private var releaseRadarList: some View {
+        ScrollView {
+            LazyVStack(spacing: 10) {
+                if appState.releaseRadar.isEmpty {
+                    ContentUnavailableView("Release Radar Empty", systemImage: "dot.radiowaves.left.and.right", description: Text("Upcoming Theatrical, Digital, and Physical movie drops appear here."))
+                }
+                ForEach(appState.releaseRadar) { entry in
+                    HStack(spacing: 12) {
+                        PosterImageView(url: appState.posterURL(entry.posterPath, width: 342), title: entry.title)
+                            .frame(width: 52, height: 78)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(entry.title).font(.subheadline.weight(.bold))
+                            HStack(spacing: 6) {
+                                Text(entry.nextKind.capitalized)
+                                    .font(.caption2.weight(.bold))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2)
+                                    .background(MuseTheme.moviesCyan.opacity(0.2), in: Capsule())
+                                    .foregroundStyle(MuseTheme.moviesCyan)
+                                Text(entry.nextDate)
+                                    .font(.caption2)
+                                    .foregroundStyle(MuseTheme.textSecondary)
+                            }
+                            HStack(spacing: 10) {
+                                if let t = entry.theatrical { Text("🎬 \(t)").font(.caption2).foregroundStyle(MuseTheme.textSecondary) }
+                                if let d = entry.digital { Text("☁️ \(d)").font(.caption2).foregroundStyle(MuseTheme.moviesCyan) }
+                                if let p = entry.physical { Text("💿 \(p)").font(.caption2).foregroundStyle(MuseTheme.tvIndigo) }
+                            }
+                            .lineLimit(1)
+                        }
+                        Spacer()
+                        Text(entry.daysUntil <= 0 ? "Out" : "in \(entry.daysUntil)d")
+                            .font(.caption.monospacedDigit().weight(.bold))
+                            .foregroundStyle(entry.hasFile ? MuseTheme.success : MuseTheme.warning)
+                    }
+                    .padding(12)
+                    .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(MuseTheme.stroke))
+                }
+            }
+            .padding(16)
+        }
+        .refreshable {
+            await appState.refreshAll()
+        }
+    }
+
+    private var issuesList: some View {
+        ScrollView {
+            LazyVStack(spacing: 12) {
+                if appState.issues.isEmpty {
+                    ContentUnavailableView("No Media Issues", systemImage: "checkmark.shield", description: Text("Reported playback, audio, or subtitle problems appear here."))
+                }
+                ForEach(appState.issues) { issue in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(issue.title).font(.subheadline.weight(.bold))
+                            Spacer()
+                            Text(issue.kind.uppercased())
+                                .font(.caption2.weight(.bold))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(MuseTheme.warning.opacity(0.22), in: Capsule())
+                                .foregroundStyle(MuseTheme.warning)
+                        }
+                        Text(issue.message)
+                            .font(.caption)
+                            .foregroundStyle(MuseTheme.textSecondary)
+                        HStack(spacing: 8) {
+                            Text("\(issue.status.capitalized) · \(issue.username ?? "member")")
+                                .font(.caption2)
+                                .foregroundStyle(MuseTheme.textSecondary)
+                            Spacer()
+                            if issue.status == "open" {
+                                Button("Replace") {
+                                    Task { await appState.replaceIssue(issue) }
+                                }
+                                .buttonStyle(.bordered)
+                                .tint(MuseTheme.moviesCyan)
+                                .controlSize(.mini)
+
+                                Button("Resolve") {
+                                    Task { await appState.resolveIssue(issue) }
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .tint(MuseTheme.success)
+                                .controlSize(.mini)
+                            }
+                        }
                     }
                     .padding(12)
                     .background(MuseTheme.surface, in: RoundedRectangle(cornerRadius: 14))

@@ -410,3 +410,134 @@ public struct SystemStatusResponse: Codable, Sendable, Equatable {
     public let clients: [DownloadClientStatusDTO]
     public let tasks: [BackgroundTaskStatusDTO]
 }
+
+// MARK: - Milestone 2: Interactive Releases, Release Radar, Issues & Offline Snapshot
+
+public struct IndexerReleaseDTO: Codable, Sendable, Equatable {
+    public let title: String
+    public let downloadUrl: String
+    public let protocolName: String
+    public let guid: String?
+    public let indexer: String?
+    public let size: Double?
+    public let seeders: Int?
+    public let ageDays: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case title
+        case downloadUrl
+        case protocolName = "protocol"
+        case guid
+        case indexer
+        case size
+        case seeders
+        case ageDays
+    }
+}
+
+public struct ReleaseFactsDTO: Codable, Sendable, Equatable {
+    public let quality: String?
+    public let resolution: String?
+    public let source: String?
+    public let codec: String?
+    public let hdr: [String]?
+    public let audio: [String]?
+    public let edition: String?
+    public let service: String?
+    public let proper: Bool?
+    public let languages: [String]?
+    public let group: String?
+    public let season: Int?
+    public let episodes: [Int]?
+    public let seasonPack: Bool?
+}
+
+public struct WorkReleaseDecisionDTO: Codable, Sendable, Equatable, Identifiable {
+    public var id: String { "\(rank)-\(release.guid ?? release.title)" }
+    public let rank: Int
+    public let release: IndexerReleaseDTO
+    public let accepted: Bool
+    public let verdict: String
+    public let rejections: [String]
+    public let matches: [String]?
+    public let misses: [String]?
+    public let unitIds: [String]?
+    public let facts: ReleaseFactsDTO?
+}
+
+public struct ReleaseRadarEntryDTO: Codable, Sendable, Equatable, Identifiable {
+    public var id: String { tmdbId }
+    public let workId: String?
+    public let tmdbId: String
+    public let title: String
+    public let year: Int?
+    public let posterPath: String?
+    public let inLibrary: Bool
+    public let monitored: Bool
+    public let hasFile: Bool
+    public let onWatchlist: Bool
+    public let theatrical: String?
+    public let digital: String?
+    public let physical: String?
+    public let nextDate: String
+    public let nextKind: String
+    public let daysUntil: Int
+}
+
+public struct MediaIssueDTO: Codable, Sendable, Equatable, Identifiable {
+    public let id: String
+    public let kind: String
+    public let message: String
+    public let status: String
+    public let createdAt: String?
+    public let resolvedAt: String?
+    public let workId: String
+    public let title: String
+    public let username: String?
+    public let filePath: String?
+    public let releaseTitle: String?
+    public let comments: Int?
+}
+
+public struct AppOfflineSnapshot: Codable, Sendable, Equatable {
+    public let savedAt: Date
+    public let serverName: String
+    public let totalMovies: Int
+    public let totalTVShows: Int
+    public let movies: [LibraryEntry]
+    public let tvShows: [LibraryEntry]
+    public let queue: [QueueItemDTO]
+    public let calendar: [CalendarEntryDTO]
+    public let releaseRadar: [ReleaseRadarEntryDTO]
+    public let requests: [MediaRequestDTO]
+    public let issues: [MediaIssueDTO]
+    public let droppingToday: DroppingTodayReport?
+
+    public init(
+        savedAt: Date = Date(),
+        serverName: String,
+        totalMovies: Int,
+        totalTVShows: Int,
+        movies: [LibraryEntry],
+        tvShows: [LibraryEntry],
+        queue: [QueueItemDTO],
+        calendar: [CalendarEntryDTO],
+        releaseRadar: [ReleaseRadarEntryDTO],
+        requests: [MediaRequestDTO],
+        issues: [MediaIssueDTO],
+        droppingToday: DroppingTodayReport?
+    ) {
+        self.savedAt = savedAt
+        self.serverName = serverName
+        self.totalMovies = totalMovies
+        self.totalTVShows = totalTVShows
+        self.movies = movies
+        self.tvShows = tvShows
+        self.queue = queue
+        self.calendar = calendar
+        self.releaseRadar = releaseRadar
+        self.requests = requests
+        self.issues = issues
+        self.droppingToday = droppingToday
+    }
+}

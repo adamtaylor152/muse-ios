@@ -6,6 +6,7 @@ import Muse360Core
 @Observable
 final class AppState {
     private let store: KeychainSessionStore
+    private let snapshotStore = OfflineSnapshotStore()
     let api: Muse360APIClient
 
     var session: StoredServerSession?
@@ -25,9 +26,11 @@ final class AppState {
     var searchResults: [TmdbSearchResult] = []
     var requests: [MediaRequestDTO] = []
 
-    // Activity & System
+    // Activity, Release Radar, Issues & System
     var queue: [QueueItemDTO] = []
     var calendar: [CalendarEntryDTO] = []
+    var releaseRadar: [ReleaseRadarEntryDTO] = []
+    var issues: [MediaIssueDTO] = []
     var systemStatus: SystemStatusResponse?
 
     // Deep link pairing prefill
@@ -41,6 +44,18 @@ final class AppState {
         self.store = store
         self.api = Muse360APIClient(sessionStore: store)
         self.session = store.load()
+        if let cached = snapshotStore.load() {
+            self.totalMovies = cached.totalMovies
+            self.totalTVShows = cached.totalTVShows
+            self.movies = cached.movies
+            self.tvShows = cached.tvShows
+            self.queue = cached.queue
+            self.calendar = cached.calendar
+            self.releaseRadar = cached.releaseRadar
+            self.requests = cached.requests
+            self.issues = cached.issues
+            self.droppingToday = cached.droppingToday
+        }
     }
 
     var imageCdn: MobileImageCdnConfig? {
@@ -86,12 +101,15 @@ final class AppState {
 
     func signOut() async {
         await api.signOut()
+        snapshotStore.clear()
         session = nil
         movies = []
         tvShows = []
         queue = []
         calendar = []
+        releaseRadar = []
         requests = []
+        issues = []
         droppingToday = nil
         systemStatus = nil
     }
@@ -105,7 +123,9 @@ final class AppState {
         async let tvPageTask = try? api.fetchLibraryPage(type: "tv", limit: 80)
         async let queueTask = try? api.fetchQueue()
         async let calendarTask = try? api.fetchCalendar()
+        async let radarTask = try? api.fetchReleaseRadar()
         async let requestsTask = try? api.fetchRequests()
+        async let issuesTask = try? api.fetchIssues()
         async let droppingTask = try? api.fetchDroppingToday()
         async let trendingTask = try? api.fetchTrending()
         async let statusTask = try? api.fetchSystemStatus()
@@ -120,11 +140,91 @@ final class AppState {
         }
         if let q = await queueTask { queue = q }
         if let c = await calendarTask { calendar = c }
+        if let rr = await radarTask { releaseRadar = rr }
         if let r = await requestsTask { requests = r }
-        droppingToday = await droppingTask
+        if let iss = await issuesTask { issues = iss }
+        if let drop = await droppingTask { droppingToday = drop }
         if let t = await trendingTask { trending = t }
         systemStatus = await statusTask
         activeRoute = await api.currentRoute()
+
+        snapshotStore.save(AppOfflineSnapshot(
+            serverName: session?.serverName ?? "Muse 360",
+            totalMovies: totalMovies,
+            totalTVShows: totalTVShows,
+            movies: Array(movies.prefix(40)),
+            tvShows: Array(tvShows.prefix(40)),
+            queue: queue,
+            calendar: calendar,
+            releaseRadar: releaseRadar,
+            requests: requests,
+            issues: issues,
+            droppingToday: droppingToday
+        ))
+
+        Muse360WidgetBridge.save(Muse360WidgetSummary(
+            serverName: session?.serverName ?? "Muse 360",
+            activeDownloads: queue.count,
+            topDownloadTitle: queue.first?.title,
+            topDownloadProgress: queue.first?.progress ?? 0,
+            droppingTodayCount: droppingToday?.total ?? 0,
+            pendingRequests: requests.filter { $0.status == "pending" }.count,
+            updatedAt: Date()
+        ))
+    }
+
+    func grabRelease(workId: String, decision: WorkReleaseDecisionDTO) async {
+        do {
+            try await api.grabRelease(workId: workId, decision: decision)
+            showToast("Grabbed release for download")
+            queue = (try? await api.fetchQueue()) ?? queue
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func blocklistRelease(workId: String, decision: WorkReleaseDecisionDTO) async {
+        do {
+            try await api.blocklistRelease(
+                workId: workId,
+                title: decision.release.title,
+                guid: decision.release.guid,
+                reason: "Blocklisted from Muse 360 iOS"
+            )
+            showToast("Blocklisted release")
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func reportIssue(workId: String, kind: String, message: String) async {
+        do {
+            try await api.createIssue(workId: workId, kind: kind, message: message)
+            showToast("Reported issue")
+            issues = (try? await api.fetchIssues()) ?? issues
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func resolveIssue(_ issue: MediaIssueDTO) async {
+        do {
+            try await api.resolveIssue(id: issue.id)
+            showToast("Resolved issue for \(issue.title)")
+            issues = (try? await api.fetchIssues()) ?? issues
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func replaceIssue(_ issue: MediaIssueDTO) async {
+        do {
+            try await api.replaceIssue(id: issue.id)
+            showToast("Blocklisted & searching replacement for \(issue.title)")
+            issues = (try? await api.fetchIssues()) ?? issues
+        } catch {
+            showToast(error.localizedDescription)
+        }
     }
 
     func searchDiscover(_ query: String) async {
