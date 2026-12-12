@@ -44,6 +44,12 @@ struct HomeView: View {
             .sheet(item: $selectedWork) { item in
                 WorkDetailSheet(entry: item)
             }
+            .task {
+                while !Task.isCancelled {
+                    await appState.refreshNowPlaying()
+                    try? await Task.sleep(for: .seconds(15))
+                }
+            }
         }
     }
 

@@ -98,6 +98,15 @@ struct LibraryView: View {
         }
     }
 
+    private var filteredCollections: [SmartCollectionDTO] {
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return appState.smartCollections }
+        return appState.smartCollections.filter {
+            $0.name.localizedCaseInsensitiveContains(q)
+                || ($0.description?.localizedCaseInsensitiveContains(q) ?? false)
+        }
+    }
+
     private var collectionsList: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
@@ -111,10 +120,10 @@ struct LibraryView: View {
                     .tint(MuseTheme.tvIndigo)
                     .controlSize(.small)
                 }
-                if appState.smartCollections.isEmpty {
+                if filteredCollections.isEmpty {
                     ContentUnavailableView("No Smart Collections", systemImage: "rectangle.stack", description: Text("Create dynamic rules in Muse 360 to sync collections across Plex, Jellyfin, and Emby."))
                 }
-                ForEach(appState.smartCollections) { col in
+                ForEach(filteredCollections) { col in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text(col.name).font(.subheadline.weight(.bold))
@@ -177,6 +186,7 @@ struct WorkDetailSheet: View {
     @State private var detail: WorkDetailResponse?
     @State private var monitored: Bool
     @State private var selectedTargetId: String
+    @State private var confirmedTargetId: String
     @State private var busy = false
     @State private var showInteractiveSearch = false
     @State private var showReportIssue = false
@@ -184,7 +194,9 @@ struct WorkDetailSheet: View {
     init(entry: LibraryEntry) {
         self.entry = entry
         self._monitored = State(initialValue: entry.monitored)
-        self._selectedTargetId = State(initialValue: entry.targetId ?? "")
+        let initialTarget = entry.targetId ?? ""
+        self._selectedTargetId = State(initialValue: initialTarget)
+        self._confirmedTargetId = State(initialValue: initialTarget)
     }
 
     var body: some View {
@@ -235,8 +247,15 @@ struct WorkDetailSheet: View {
                                     }
                                     .pickerStyle(.menu)
                                     .onChange(of: selectedTargetId) { _, newId in
+                                        guard newId != confirmedTargetId else { return }
+                                        let previous = confirmedTargetId
                                         Task {
-                                            await appState.updateWorkTarget(workId: entry.id, targetId: newId.isEmpty ? nil : newId)
+                                            let ok = await appState.updateWorkTarget(workId: entry.id, targetId: newId.isEmpty ? nil : newId)
+                                            if ok {
+                                                confirmedTargetId = newId
+                                            } else {
+                                                selectedTargetId = previous
+                                            }
                                         }
                                     }
                                 }

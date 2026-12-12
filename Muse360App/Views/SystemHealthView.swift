@@ -12,16 +12,20 @@ struct SystemHealthView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         if let status = appState.systemStatus {
                             runtimeCard(status.runtime)
-                            if !appState.mediaServers.isEmpty {
-                                mediaServersCard
-                            }
+                        }
+                        if !appState.mediaServers.isEmpty {
+                            mediaServersCard
+                        }
+                        if let status = appState.systemStatus {
                             disksCard(status.disks)
                             integrationsCard(indexers: status.indexers, clients: status.clients)
-                            if !appState.notificationChannels.isEmpty {
-                                notificationsCard
-                            }
+                        }
+                        if !appState.notificationChannels.isEmpty {
+                            notificationsCard
+                        }
+                        if let status = appState.systemStatus {
                             tasksCard(status.tasks)
-                        } else {
+                        } else if appState.mediaServers.isEmpty && appState.notificationChannels.isEmpty {
                             ContentUnavailableView(
                                 "System Telemetry Unavailable",
                                 systemImage: "server.rack",

@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version (e.g. 0.1.0)
+        description: Release version (e.g. 0.2.0)
         type: string
-        default: "0.1.0"
+        default: "0.2.0"
 
 permissions:
   contents: write
@@ -24,7 +24,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           if [[ "$TAG" != v* ]]; then
-            TAG="v${{ inputs.version || '0.1.0' }}"
+            TAG="v${{ inputs.version || '0.2.0' }}"
           fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "VER=${TAG#v}" >> "$GITHUB_ENV"

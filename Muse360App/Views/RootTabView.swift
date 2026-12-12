@@ -34,6 +34,7 @@ struct RootTabView: View {
                         set: { if let v = $0 { selectedSection = v } }
                     )) { section in
                         Label(section.rawValue, systemImage: section.icon)
+                            .badge(section == .activity ? appState.queue.count : 0)
                             .tag(section)
                     }
                     .navigationTitle("muse 360")

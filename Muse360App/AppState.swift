@@ -343,13 +343,23 @@ final class AppState {
         }
     }
 
-    func updateWorkTarget(workId: String, targetId: String?) async {
+    @discardableResult
+    func updateWorkTarget(workId: String, targetId: String?) async -> Bool {
         do {
             try await api.updateWorkTarget(workId: workId, targetId: targetId)
             showToast("Updated quality target")
             await refreshAll()
+            return true
         } catch {
             showToast(error.localizedDescription)
+            return false
+        }
+    }
+
+    func refreshNowPlaying() async {
+        guard isSignedIn else { return }
+        if let streams = try? await api.fetchNowPlaying() {
+            nowPlaying = streams
         }
     }
 
