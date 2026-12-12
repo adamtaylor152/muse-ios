@@ -1,0 +1,22 @@
+name: iOS
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Swift package unit & golden contract tests
+        run: swift test
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project & build iOS Simulator app
+        run: |
+          xcodegen generate
+          xcodebuild -project Muse360.xcodeproj -scheme Muse360 \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build

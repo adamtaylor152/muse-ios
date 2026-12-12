@@ -1,0 +1,230 @@
+import Foundation
+import Observation
+import Muse360Core
+
+@MainActor
+@Observable
+final class AppState {
+    private let store: KeychainSessionStore
+    let api: Muse360APIClient
+
+    var session: StoredServerSession?
+    var activeRoute: ConnectionRoute = .direct
+    var isLoading = false
+    var toastMessage: String?
+
+    // Home & Library
+    var movies: [LibraryEntry] = []
+    var tvShows: [LibraryEntry] = []
+    var totalMovies: Int = 0
+    var totalTVShows: Int = 0
+    var droppingToday: DroppingTodayReport?
+
+    // Discover & Requests
+    var trending: [TmdbSearchResult] = []
+    var searchResults: [TmdbSearchResult] = []
+    var requests: [MediaRequestDTO] = []
+
+    // Activity & System
+    var queue: [QueueItemDTO] = []
+    var calendar: [CalendarEntryDTO] = []
+    var systemStatus: SystemStatusResponse?
+
+    // Deep link pairing prefill
+    var pendingPairingServer: String?
+    var pendingPairingCode: String?
+
+    var isSignedIn: Bool { session != nil }
+
+    init() {
+        let store = KeychainSessionStore()
+        self.store = store
+        self.api = Muse360APIClient(sessionStore: store)
+        self.session = store.load()
+    }
+
+    var imageCdn: MobileImageCdnConfig? {
+        session?.imageCdn
+    }
+
+    func posterURL(_ path: String?, width: Int = 500) -> URL? {
+        Muse360APIClient.resolvePosterURL(posterPath: path, width: width, imageCdn: imageCdn)
+    }
+
+    func handleIncomingURL(_ url: URL) {
+        guard let parsed = PairingURIParser.parse(url.absoluteString) else { return }
+        pendingPairingServer = parsed.serverUrl
+        pendingPairingCode = parsed.code
+        Task {
+            await redeemPairing(serverUrl: parsed.serverUrl, code: parsed.code)
+        }
+    }
+
+    func signIn(serverUrl: String, username: String, password: String) async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            session = try await api.login(serverUrl: serverUrl, username: username, password: password)
+            await refreshAll()
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func redeemPairing(serverUrl: String, code: String) async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            session = try await api.redeemPairingCode(serverUrl: serverUrl, code: code)
+            pendingPairingServer = nil
+            pendingPairingCode = nil
+            await refreshAll()
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func signOut() async {
+        await api.signOut()
+        session = nil
+        movies = []
+        tvShows = []
+        queue = []
+        calendar = []
+        requests = []
+        droppingToday = nil
+        systemStatus = nil
+    }
+
+    func refreshAll() async {
+        guard isSignedIn else { return }
+        isLoading = true
+        defer { isLoading = false }
+
+        async let moviePageTask = try? api.fetchLibraryPage(type: "movie", limit: 80)
+        async let tvPageTask = try? api.fetchLibraryPage(type: "tv", limit: 80)
+        async let queueTask = try? api.fetchQueue()
+        async let calendarTask = try? api.fetchCalendar()
+        async let requestsTask = try? api.fetchRequests()
+        async let droppingTask = try? api.fetchDroppingToday()
+        async let trendingTask = try? api.fetchTrending()
+        async let statusTask = try? api.fetchSystemStatus()
+
+        if let mp = await moviePageTask {
+            movies = mp.items
+            totalMovies = mp.total
+        }
+        if let tp = await tvPageTask {
+            tvShows = tp.items
+            totalTVShows = tp.total
+        }
+        if let q = await queueTask { queue = q }
+        if let c = await calendarTask { calendar = c }
+        if let r = await requestsTask { requests = r }
+        droppingToday = await droppingTask
+        if let t = await trendingTask { trending = t }
+        systemStatus = await statusTask
+        activeRoute = await api.currentRoute()
+    }
+
+    func searchDiscover(_ query: String) async {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            searchResults = []
+            return
+        }
+        do {
+            searchResults = try await api.searchTmdb(query: trimmed)
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func addTitle(type: String, tmdbId: Int, title: String) async {
+        do {
+            try await api.addToLibrary(type: type, tmdbId: tmdbId)
+            showToast("Added \(title) to library")
+            await refreshAll()
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func requestTitle(type: String, tmdbId: Int, title: String, is4k: Bool = false) async {
+        do {
+            try await api.createRequest(type: type, tmdbId: tmdbId, is4k: is4k)
+            showToast("Requested \(title)")
+            requests = (try? await api.fetchRequests()) ?? requests
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func approveRequest(_ req: MediaRequestDTO) async {
+        do {
+            try await api.approveRequest(id: req.id)
+            showToast("Approved \(req.title)")
+            requests = (try? await api.fetchRequests()) ?? requests
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func declineRequest(_ req: MediaRequestDTO) async {
+        do {
+            try await api.declineRequest(id: req.id)
+            showToast("Declined \(req.title)")
+            requests = (try? await api.fetchRequests()) ?? requests
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func voteRequest(_ req: MediaRequestDTO) async {
+        do {
+            try await api.voteRequest(id: req.id)
+            requests = (try? await api.fetchRequests()) ?? requests
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func retryQueueItem(_ item: QueueItemDTO) async {
+        do {
+            try await api.retryQueueItem(id: item.id)
+            showToast("Retrying \(item.title)")
+            queue = (try? await api.fetchQueue()) ?? queue
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func removeQueueItem(_ item: QueueItemDTO) async {
+        do {
+            try await api.deleteQueueItem(id: item.id)
+            showToast("Removed \(item.title)")
+            queue = (try? await api.fetchQueue()) ?? queue
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func triggerTask(_ task: BackgroundTaskStatusDTO) async {
+        do {
+            try await api.triggerBackgroundTask(kind: task.kind)
+            showToast("Queued \(task.label)")
+        } catch {
+            showToast(error.localizedDescription)
+        }
+    }
+
+    func showToast(_ message: String) {
+        toastMessage = message
+        Task {
+            try? await Task.sleep(for: .seconds(3.5))
+            if toastMessage == message {
+                toastMessage = nil
+            }
+        }
+    }
+}

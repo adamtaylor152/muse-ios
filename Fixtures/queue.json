@@ -1,0 +1,18 @@
+[
+  {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "workId": "22222222-2222-4222-8222-222222222222",
+    "unitIds": ["44444444-4444-4444-8444-444444444444"],
+    "title": "Severance",
+    "release": "Severance.S02E01.2160p.WEB-DL.DDP5.1.HDR10.H.265-NTb",
+    "status": "downloading",
+    "error": null,
+    "verdict": "Best 4K WEB-DL match with HDR10 fallback",
+    "grabbedAt": "2026-12-12T18:15:00Z",
+    "client": "qBittorrent",
+    "progress": 0.64,
+    "etaSeconds": 185,
+    "state": "downloading",
+    "sizeBytes": 4823449600
+  }
+]
