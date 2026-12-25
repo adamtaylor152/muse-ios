@@ -54,8 +54,7 @@ public struct PlaybackClient: Sendable {
     /// Moves this device to another profile. A refusal with `code == "pin"` or `"password"` says what to ask for.
     public func switchProfile(to id: String, pin: String? = nil, password: String? = nil) async throws {
         _ = try await connection.data("/api/v1/profiles/\(id)/switch", method: "POST", body: ["pin": pin, "password": password].compactMapValues { $0 })
-        // The switch is done whether or not this answers.
-        try? await connection.refreshUser()
+        await connection.refreshUser()
     }
 
     // MARK: - Play

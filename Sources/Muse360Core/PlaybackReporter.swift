@@ -21,8 +21,8 @@ public actor PlaybackReporter {
     private var transcodeId: String?
     /// After a report that did not get through, a short wait before saying it again.
     private var quietUntil = Date.distantPast
-    /// Where the person left while the session was still being started.
-    private var leftAt: Int?
+    /// Goes up with every start and stop, so a start that answers late knows the person has left.
+    private var turn = 0
 
     public init(client: PlaybackClient, now: @escaping @Sendable () -> Date = { Date() }) {
         self.client = client
@@ -33,11 +33,11 @@ public actor PlaybackReporter {
 
     /// Starts the session. Throws `code == "stream-limit"` when the person is already playing on as many devices as they may.
     public func start(_ start: PlaybackPlan.SessionStart, positionMs: Int) async throws {
-        leftAt = nil
+        turn += 1
+        let mine = turn
         let made = try await client.startSession(start, positionMs: positionMs)
-        if let leftAt {
-            self.leftAt = nil
-            try? await client.stop(made.id, positionMs: leftAt)
+        guard mine == turn else {
+            try? await client.stop(made.id, positionMs: positionMs)
             throw CancellationError()
         }
         session = made.id
@@ -73,6 +73,8 @@ public actor PlaybackReporter {
                 try await $0.pause(session, positionMs: positionMs)
             }
         }
+        // Another session began while this was on its way, and what it said is about the last one.
+        guard self.session == session else { return verdict ?? .carryOn }
         if verdict == nil {
             // Not heard: what changed is still news.
             sent = before
@@ -84,7 +86,8 @@ public actor PlaybackReporter {
     }
 
     public func stop(positionMs: Int) async {
-        guard let session else { return leftAt = positionMs }
+        turn += 1
+        guard let session else { return }
         self.session = nil
         try? await client.stop(session, positionMs: positionMs)
     }

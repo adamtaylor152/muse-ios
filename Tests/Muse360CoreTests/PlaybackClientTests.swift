@@ -27,6 +27,12 @@ final class FakeServer: @unchecked Sendable {
 
     var calls: [Call] { lock.withLock { recorded } }
 
+    /// Waits until this many requests have arrived, so a test can act while one is held.
+    func hears(_ count: Int) async throws {
+        for _ in 0..<1000 where calls.count < count { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(calls.count >= count)
+    }
+
     fileprivate func answer(_ call: Call) -> Answer {
         lock.withLock { recorded.append(call) }
         return handler(call)
@@ -54,11 +60,13 @@ final class FakeServer: @unchecked Sendable {
 
     func client() -> PlaybackClient { PlaybackClient(connection: connection(), clientDeviceId: "this-tv") }
 
-    private final class Stub: URLProtocol {
+    private final class Stub: URLProtocol, @unchecked Sendable {
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func stopLoading() {}
-        override func startLoading() {
+        // On its own thread: one held answer must not hold the others.
+        override func startLoading() { DispatchQueue.global().async { self.load() } }
+        private func load() {
             let url = request.url!
             guard let server = FakeServer.registry.withLock({ $0[url.host()!] }) else {
                 client?.urlProtocol(self, didFailWithError: URLError(.cannotConnectToHost)); return
@@ -251,23 +259,42 @@ private let refused = Data(#"{"error":"Sign in to continue"}"#.utf8)
 
 @Test func aRequestFromBeforeASignInIsNotRepeatedAfterIt() async throws {
     let new = FakeServer { _ in (200, playbackFixture("mobile-login")) }
-    let old = FakeServer { _ in Thread.sleep(forTimeInterval: 0.3); return (401, refused) }
+    let answer = DispatchSemaphore(value: 0)
+    let old = FakeServer { _ in answer.wait(); return (401, refused) }
     let connection = old.connection()
     let late = Task { try await connection.data("/api/v1/playback/home") }
-    try await Task.sleep(for: .milliseconds(50))
+    try await old.hears(1)
+    defer { answer.signal() }
     _ = try await connection.signIn(serverUrl: new.base, username: "owner", password: "secret", device: appleTV)
+    answer.signal()
     await #expect(throws: CancellationError.self) { try await late.value }
-    #expect(old.calls.allSatisfy { $0.token == nil || $0.token == "Bearer old" } && new.calls.allSatisfy { $0.token == nil })
+    #expect(old.calls.map(\.token) == ["Bearer old"] && new.calls.allSatisfy { $0.token == nil })
     #expect(try await connection.url("/x").host() == new.host)
 }
 
 @Test func signingOutDoesNotWaitForTheServer() async throws {
-    let server = FakeServer { _ in Thread.sleep(forTimeInterval: 0.2); return (200, Data()) }
+    let answer = DispatchSemaphore(value: 0)
+    let server = FakeServer { _ in answer.wait(); return (200, Data()) }
     let connection = server.connection()
     let told = await connection.signOut()
+    // The server has been asked and has not answered.
+    try await server.hears(1)
     #expect(await connection.currentSession() == nil)
+    answer.signal()
     await told.value
     #expect(server.calls.map(\.path) == ["/api/v1/auth/logout"] && server.calls[0].token == "Bearer old")
+}
+
+@Test func aSignInGivenUpDoesNotComeBack() async throws {
+    let answer = DispatchSemaphore(value: 0)
+    let server = FakeServer { _ in answer.wait(); return (200, playbackFixture("mobile-login")) }
+    let connection = server.connection(signedIn: false)
+    let late = Task { try await connection.signIn(serverUrl: server.base, username: "owner", password: "secret", device: appleTV) }
+    try await server.hears(1)
+    await connection.forget()
+    answer.signal()
+    await #expect(throws: CancellationError.self) { try await late.value }
+    #expect(await connection.currentSession() == nil)
 }
 
 @Test func theFingerprintOnTheScreenWinsOverTheOneInTheAnswer() async throws {
@@ -343,14 +370,16 @@ private let start = PlaybackPlan.SessionStart(startUrl: "/api/v1/playback/sessio
 }
 
 @Test func leavingWhileItStartsEndsTheSession() async throws {
+    let answer = DispatchSemaphore(value: 0)
     let server = FakeServer { call in
-        if call.path.hasSuffix("/sessions") { Thread.sleep(forTimeInterval: 0.2); return (201, playbackFixture("session")) }
+        if call.path.hasSuffix("/sessions") { answer.wait(); return (201, playbackFixture("session")) }
         return (200, Data("{}".utf8))
     }
     let reporter = PlaybackReporter(client: server.client())
     let starting = Task { try await reporter.start(start, positionMs: 0) }
-    try await Task.sleep(for: .milliseconds(50))
+    try await server.hears(1)
     await reporter.stop(positionMs: 1000)
+    answer.signal()
     await #expect(throws: CancellationError.self) { try await starting.value }
     #expect(server.calls.last?.path.hasSuffix("/stop") == true)
     #expect(await !reporter.isRunning)

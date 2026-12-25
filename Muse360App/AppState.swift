@@ -84,6 +84,8 @@ final class AppState {
 
     func handleIncomingURL(_ url: URL) {
         guard let parsed = PairingURIParser.parse(url.absoluteString) else { return }
+        // A link from anywhere can open the app. It must not swap the server under someone who is signed in.
+        guard !isSignedIn else { return showToast("You are already signed in. Sign out first to pair with another server.") }
         pendingPairingServer = parsed.serverUrl
         pendingPairingCode = parsed.code
         Task {

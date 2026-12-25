@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 /// The one owner of this device's sign-in: which address the server is reached at, the token, and renewing it.
 ///
@@ -14,12 +15,29 @@ public actor MuseConnection {
     /// Goes up with every sign-in and sign-out. A request begun under an earlier one must not carry on under this one:
     /// it would send one person's token to another's server.
     private var generation = 0
+    /// Goes up when a sign-in is begun or given up. One that answers late must not undo what came after it.
+    private var attempt = 0
+    /// Moved to another profile, and not yet told who that is.
+    private var userIsOld = false
+    private let network = NWPathMonitor()
 
     public init(store: SessionStoring, urlSession: URLSession = .shared) {
         self.store = store
         self.urlSession = urlSession
         self.session = store.load()
+        // Another network may have something else at the address the server had on the last one. The monitor says what
+        // it finds when it starts too, which is not a change.
+        let first = Flag()
+        network.pathUpdateHandler = { [weak self] _ in
+            if first.raise() { return }
+            Task { await self?.networkChanged() }
+        }
+        network.start(queue: .global(qos: .utility))
     }
+
+    deinit { network.cancel() }
+
+    private func networkChanged() { activeBaseUrl = nil }
 
     public func currentRoute() -> ConnectionRoute { activeRoute }
     public func currentSession() -> StoredServerSession? { session }
@@ -27,6 +45,8 @@ public actor MuseConnection {
     /// Forgets the sign-in on this device only. `signOut` also ends it on the server.
     public func forget() {
         generation += 1
+        attempt += 1
+        userIsOld = false
         renewal?.cancel()
         renewal = nil
         session = nil
@@ -69,7 +89,10 @@ public actor MuseConnection {
 
     private func signIn(serverUrl: String, path: String, body: [String: String], pin: String? = nil, device: DeviceIdentity) async throws -> StoredServerSession {
         let base = Self.normalizeBaseUrl(serverUrl)
+        attempt += 1
+        let mine = attempt
         let auth: MobileAuthSessionResponse = try Self.decode(await open(base, path, body: body.merging(device.fields) { $1 }))
+        guard mine == attempt else { throw CancellationError() }
         return adopt(StoredServerSession(
             serverId: auth.server?.serverId ?? base, serverName: auth.server?.serverName ?? "Muse 360",
             lanUrl: auth.server?.lanUrl, publicUrl: auth.server?.publicUrl, fallbackUrl: base,
@@ -86,9 +109,11 @@ public actor MuseConnection {
     /// Asks whether the code was approved. Nil until someone decides; throws `code == "device-code-gone"` when it is over.
     public func pollDeviceSignIn(serverUrl: String, code: DeviceCode) async throws -> StoredServerSession? {
         let base = Self.normalizeBaseUrl(serverUrl)
+        let mine = attempt
         let answer: DeviceApproval = try Self.decode(await open(base, "/api/v1/auth/device/poll", body: ["deviceCode": code.deviceCode]))
         guard answer.status == "approved", let access = answer.accessToken, let refresh = answer.refreshToken, let user = answer.user else { return nil }
         let info = try? await discover(at: base)
+        guard mine == attempt else { throw CancellationError() }
         return adopt(StoredServerSession(
             serverId: info?.serverId ?? base, serverName: info?.serverName ?? "Muse 360",
             lanUrl: info?.lanUrl, publicUrl: info?.publicUrl, fallbackUrl: base,
@@ -124,6 +149,10 @@ public actor MuseConnection {
         let encoded = try body.map { try JSONEncoder().encode($0) }
         let first = try await send(base, path, method, token: session.accessToken, body: encoded)
         try stillSignedIn(since: began)
+        if userIsOld, first.response.statusCode == 200 {
+            userIsOld = false
+            Task { await self.refreshUser() }
+        }
         guard first.response.statusCode == 401 else { return try Self.checked(first) }
         let renewed = try await renew(after: session, base: base)
         try stillSignedIn(since: began)
@@ -137,10 +166,13 @@ public actor MuseConnection {
         guard began == generation else { throw CancellationError() }
     }
 
-    /// Asks who this device is signed in as now, after it moved to another profile.
-    func refreshUser() async throws {
-        let user: MobileUserDTO = try await value("/api/v1/me")
-        if let session { keep(session.with(user: user)) }
+    /// Asks who this device is signed in as now, after it moved to another profile. Asked again after the next request
+    /// that gets through when it does not answer.
+    func refreshUser() async {
+        let began = generation
+        let user: MobileUserDTO? = try? await value("/api/v1/me")
+        guard began == generation, let session else { return }
+        if let user { keep(session.with(user: user)) } else { userIsOld = true }
     }
 
     public nonisolated func value<T: Decodable>(_ path: String, method: String = "GET", body: (any Encodable & Sendable)? = nil) async throws -> T {
@@ -171,10 +203,12 @@ public actor MuseConnection {
         }
         renewal = task
         do {
-            let renewed = try await task.value
+            let tokens = try await task.value
             // Signed out, or signed in as someone else, while this was on its way.
             guard renewal == task else { throw CancellationError() }
             renewal = nil
+            // Only the tokens: the person may have moved to another profile meanwhile.
+            let renewed = (session ?? old).withUpdatedTokens(accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresAt: tokens.expiresAt)
             keep(renewed)
             return renewed
         } catch {
@@ -274,6 +308,13 @@ public actor MuseConnection {
         }
         return answer.data
     }
+}
+
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var up = false
+    /// True the first time.
+    func raise() -> Bool { lock.withLock { defer { up = true }; return !up } }
 }
 
 /// What this device tells the server about itself when it signs in.
