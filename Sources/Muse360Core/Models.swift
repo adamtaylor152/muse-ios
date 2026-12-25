@@ -61,10 +61,14 @@ public struct MobileUserDTO: Codable, Sendable, Equatable {
 /// The fingerprint of the server's own certificate, learned at sign-in. It is how the device knows this server when it
 /// connects by address from outside the home.
 public struct ServerCertificatePin: Codable, Sendable, Equatable {
-    /// SHA-256 of the certificate, lower-case hex.
-    public let sha256: String
     /// SHA-256 of its public key, base64. Stays the same when the certificate is renewed.
     public let spkiSha256: String
+
+    /// Also takes the base64url a QR code has.
+    public init(spkiSha256: String) {
+        let plain = spkiSha256.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        self.spkiSha256 = plain.padding(toLength: (plain.count + 3) / 4 * 4, withPad: "=", startingAt: 0)
+    }
 }
 
 public struct MobileAuthSessionResponse: Codable, Sendable, Equatable {
@@ -149,16 +153,20 @@ public struct StoredServerSession: Codable, Sendable, Equatable {
     }
 
     public func withUpdatedTokens(accessToken: String, refreshToken: String, expiresAt: String) -> StoredServerSession {
+        with(accessToken: accessToken, refreshToken: refreshToken, expiresAt: expiresAt)
+    }
+
+    func with(accessToken: String? = nil, refreshToken: String? = nil, expiresAt: String? = nil, user: MobileUserDTO? = nil) -> StoredServerSession {
         StoredServerSession(
             serverId: serverId,
             serverName: serverName,
             lanUrl: lanUrl,
             publicUrl: publicUrl,
             fallbackUrl: fallbackUrl,
-            accessToken: accessToken,
-            refreshToken: refreshToken,
-            expiresAt: expiresAt,
-            user: user,
+            accessToken: accessToken ?? self.accessToken,
+            refreshToken: refreshToken ?? self.refreshToken,
+            expiresAt: expiresAt ?? self.expiresAt,
+            user: user ?? self.user,
             imageCdn: imageCdn,
             certificate: certificate
         )
@@ -168,6 +176,14 @@ public struct StoredServerSession: Codable, Sendable, Equatable {
 public struct PairingPayload: Sendable, Equatable {
     public let serverUrl: String
     public let code: String
+    /// The fingerprint of the server's certificate, when the code has one.
+    public let pin: String?
+
+    public init(serverUrl: String, code: String, pin: String? = nil) {
+        self.serverUrl = serverUrl
+        self.code = code
+        self.pin = pin
+    }
 }
 
 public enum PairingURIParser {
@@ -185,7 +201,7 @@ public enum PairingURIParser {
               !server.isEmpty,
               !code.isEmpty
         else { return nil }
-        return PairingPayload(serverUrl: server, code: code)
+        return PairingPayload(serverUrl: server, code: code, pin: named("pin"))
     }
 }
 

@@ -11,6 +11,9 @@ public actor MuseConnection {
     private var activeBaseUrl: String?
     private var activeRoute: ConnectionRoute = .direct
     private var renewal: Task<StoredServerSession, Error>?
+    /// Goes up with every sign-in and sign-out. A request begun under an earlier one must not carry on under this one:
+    /// it would send one person's token to another's server.
+    private var generation = 0
 
     public init(store: SessionStoring, urlSession: URLSession = .shared) {
         self.store = store
@@ -23,6 +26,7 @@ public actor MuseConnection {
 
     /// Forgets the sign-in on this device only. `signOut` also ends it on the server.
     public func forget() {
+        generation += 1
         renewal?.cancel()
         renewal = nil
         session = nil
@@ -31,10 +35,18 @@ public actor MuseConnection {
         activeRoute = .direct
     }
 
-    public func signOut() async {
-        // The server may be out of reach; the device is signed out here either way.
-        _ = try? await data("/api/v1/auth/logout", method: "POST")
+    /// Signed out here at once, whether or not the server can be told. The task ends when it has been, or could not be.
+    @discardableResult
+    public func signOut() -> Task<Void, Never> {
+        let ended = session, base = activeBaseUrl
         forget()
+        return Task {
+            guard let ended else { return }
+            var at = base
+            if at == nil { at = try? await self.findServer(of: ended).base }
+            guard let base = at else { return }
+            _ = try? await self.send(base, "/api/v1/auth/logout", "POST", token: ended.accessToken, body: nil, timeout: 5)
+        }
     }
 
     // MARK: - Signing in
@@ -49,18 +61,20 @@ public actor MuseConnection {
         ], device: device)
     }
 
-    public func redeemPairingCode(serverUrl: String, code: String, device: DeviceIdentity) async throws -> StoredServerSession {
-        try await signIn(serverUrl: serverUrl, path: "/api/v1/auth/mobile/pair/redeem", body: ["code": code], device: device)
+    /// `pin` is the fingerprint read from the QR code. It is kept over the one in the answer: the answer came over the
+    /// network, and the code came off the server's own screen.
+    public func redeemPairingCode(serverUrl: String, code: String, pin: String? = nil, device: DeviceIdentity) async throws -> StoredServerSession {
+        try await signIn(serverUrl: serverUrl, path: "/api/v1/auth/mobile/pair/redeem", body: ["code": code], pin: pin, device: device)
     }
 
-    private func signIn(serverUrl: String, path: String, body: [String: String], device: DeviceIdentity) async throws -> StoredServerSession {
+    private func signIn(serverUrl: String, path: String, body: [String: String], pin: String? = nil, device: DeviceIdentity) async throws -> StoredServerSession {
         let base = Self.normalizeBaseUrl(serverUrl)
         let auth: MobileAuthSessionResponse = try Self.decode(await open(base, path, body: body.merging(device.fields) { $1 }))
         return adopt(StoredServerSession(
             serverId: auth.server?.serverId ?? base, serverName: auth.server?.serverName ?? "Muse 360",
             lanUrl: auth.server?.lanUrl, publicUrl: auth.server?.publicUrl, fallbackUrl: base,
             accessToken: auth.accessToken, refreshToken: auth.refreshToken, expiresAt: auth.accessExpiresAt,
-            user: auth.user, imageCdn: auth.server?.imageCdn, certificate: auth.certificate
+            user: auth.user, imageCdn: auth.server?.imageCdn, certificate: pin.map { ServerCertificatePin(spkiSha256: $0) } ?? auth.certificate
         ), at: base)
     }
 
@@ -84,6 +98,7 @@ public actor MuseConnection {
     }
 
     private func adopt(_ new: StoredServerSession, at base: String) -> StoredServerSession {
+        generation += 1
         renewal?.cancel()
         renewal = nil
         keep(new)
@@ -103,13 +118,29 @@ public actor MuseConnection {
     /// A request as the signed-in person, renewing the token once if the server says it has ended.
     public func data(_ path: String, method: String = "GET", body: (any Encodable & Sendable)? = nil) async throws -> Data {
         guard let session else { throw Muse360APIError.notAuthenticated }
-        let base = await resolveBaseUrl(for: session)
+        let began = generation
+        let base = try await resolveBaseUrl(for: session)
+        try stillSignedIn(since: began)
         let encoded = try body.map { try JSONEncoder().encode($0) }
-        let (status, data) = try await send(base, path, method, token: session.accessToken, body: encoded)
-        guard status == 401 else { return try Self.checked(status, data) }
-        let renewed = try await renew(after: session.accessToken, base: base)
-        let (again, second) = try await send(base, path, method, token: renewed.accessToken, body: encoded)
-        return try Self.checked(again, second)
+        let first = try await send(base, path, method, token: session.accessToken, body: encoded)
+        try stillSignedIn(since: began)
+        guard first.response.statusCode == 401 else { return try Self.checked(first) }
+        let renewed = try await renew(after: session, base: base)
+        try stillSignedIn(since: began)
+        let second = try await send(base, path, method, token: renewed.accessToken, body: encoded)
+        try stillSignedIn(since: began)
+        return try Self.checked(second)
+    }
+
+    /// An answer that belongs to a sign-in that is over is dropped like one nobody waits for any more.
+    private func stillSignedIn(since began: Int) throws {
+        guard began == generation else { throw CancellationError() }
+    }
+
+    /// Asks who this device is signed in as now, after it moved to another profile.
+    func refreshUser() async throws {
+        let user: MobileUserDTO = try await value("/api/v1/me")
+        if let session { keep(session.with(user: user)) }
     }
 
     public nonisolated func value<T: Decodable>(_ path: String, method: String = "GET", body: (any Encodable & Sendable)? = nil) async throws -> T {
@@ -119,46 +150,49 @@ public actor MuseConnection {
     /// A full address on the server for a path the API gave, by the route in use.
     public func url(_ path: String) async throws -> URL {
         guard let session else { throw Muse360APIError.notAuthenticated }
-        let raw = await resolveBaseUrl(for: session) + path
+        let raw = try await resolveBaseUrl(for: session) + path
         guard let url = URL(string: raw) else { throw Muse360APIError.invalidURL(raw) }
         return url
     }
 
-    private func renew(after ended: String, base: String) async throws -> StoredServerSession {
+    private func renew(after old: StoredServerSession, base: String) async throws -> StoredServerSession {
         // Someone else renewed while this request was on its way.
-        if let session, session.accessToken != ended { return session }
+        if let session, session.accessToken != old.accessToken { return session }
         if let renewal { return try await renewal.value }
-        guard let old = session else { throw Muse360APIError.notAuthenticated }
         let task = Task { () throws -> StoredServerSession in
-            let (status, data) = try await self.send(base, "/api/v1/auth/mobile/refresh", "POST", token: nil, body: JSONEncoder().encode(["refreshToken": old.refreshToken]))
+            // This device may have moved to another network, where something else has the server's address and refuses
+            // everything. It gets no refresh token, and its refusal ends nothing.
+            guard try await self.isServer(at: base, of: old, timeout: 5) else { throw URLError(.cannotConnectToHost) }
+            let answer = try await self.send(base, "/api/v1/auth/mobile/refresh", "POST", token: nil, body: JSONEncoder().encode(["refreshToken": old.refreshToken]))
             // Signed out or removed on the Devices page. Anything else (no connection, a server error) keeps the sign-in.
-            if status == 401 { throw Muse360APIError.notAuthenticated }
-            let auth: RenewedTokens = try Self.decode(Self.checked(status, data))
+            if answer.response.statusCode == 401 { throw Muse360APIError.notAuthenticated }
+            let auth: RenewedTokens = try Self.decode(Self.checked(answer))
             return old.withUpdatedTokens(accessToken: auth.accessToken, refreshToken: auth.refreshToken, expiresAt: auth.accessExpiresAt)
         }
         renewal = task
         do {
             let renewed = try await task.value
             // Signed out, or signed in as someone else, while this was on its way.
-            guard renewal == task else { throw Muse360APIError.notAuthenticated }
+            guard renewal == task else { throw CancellationError() }
             renewal = nil
             keep(renewed)
             return renewed
         } catch {
-            if renewal == task {
-                renewal = nil
-                if case Muse360APIError.notAuthenticated = error { forget() }
-            }
+            guard renewal == task else { throw CancellationError() }
+            renewal = nil
+            if case Muse360APIError.notAuthenticated = error { forget() }
+            if error is URLError { activeBaseUrl = nil }
             throw error
         }
     }
 
     private func open(_ base: String, _ path: String, body: [String: String]? = nil) async throws -> Data {
-        let (status, data) = try await send(base, path, body == nil ? "GET" : "POST", token: nil, body: body.map { try JSONEncoder().encode($0) })
-        return try Self.checked(status, data)
+        try Self.checked(await send(base, path, body == nil ? "GET" : "POST", token: nil, body: body.map { try JSONEncoder().encode($0) }))
     }
 
-    private func send(_ base: String, _ path: String, _ method: String, token: String?, body: Data?, timeout: TimeInterval = 20) async throws -> (Int, Data) {
+    private struct Answer { let response: HTTPURLResponse; let data: Data }
+
+    private func send(_ base: String, _ path: String, _ method: String, token: String?, body: Data?, timeout: TimeInterval = 20) async throws -> Answer {
         guard let url = URL(string: base + path) else { throw Muse360APIError.invalidURL(base + path) }
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = method
@@ -171,29 +205,45 @@ public actor MuseConnection {
         let (data, response): (Data, URLResponse)
         do { (data, response) = try await urlSession.data(for: request) } catch let error as URLError where error.code != .cancelled {
             // The network may have changed under the app: the next request looks for the server afresh.
-            activeBaseUrl = nil
+            if activeBaseUrl == base { activeBaseUrl = nil }
             throw error
         }
-        return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
+        guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return Answer(response: response, data: data)
     }
 
     // MARK: - Which address
 
-    private func resolveBaseUrl(for session: StoredServerSession) async -> String {
+    private func resolveBaseUrl(for session: StoredServerSession) async throws -> String {
         if let activeBaseUrl { return activeBaseUrl }
-        for (address, route) in [(session.lanUrl, ConnectionRoute.lan), (session.publicUrl, .wan)] {
+        let began = generation
+        let found = try await findServer(of: session)
+        try stillSignedIn(since: began)
+        activeBaseUrl = found.base
+        activeRoute = found.route
+        return found.base
+    }
+
+    /// The first address that answers as this server. Throws when none does, and the next request looks again.
+    private func findServer(of session: StoredServerSession) async throws -> (base: String, route: ConnectionRoute) {
+        let ways: [(String?, ConnectionRoute, TimeInterval)] = [(session.lanUrl, .lan, 1.5), (session.publicUrl, .wan, 3), (session.fallbackUrl, .direct, 5)]
+        for (address, route, patience) in ways {
             guard let address, !address.isEmpty else { continue }
             let base = Self.normalizeBaseUrl(address)
-            if let (status, _) = try? await send(base, "/api/health", "GET", token: nil, body: nil, timeout: 1.5), status == 200 {
-                activeBaseUrl = base
-                activeRoute = route
-                return base
-            }
+            if (try? await isServer(at: base, of: session, timeout: patience)) == true { return (base, route) }
         }
-        let fallback = Self.normalizeBaseUrl(session.fallbackUrl)
-        activeBaseUrl = fallback
-        activeRoute = .direct
-        return fallback
+        try Task.checkCancellation()
+        throw URLError(.cannotConnectToHost)
+    }
+
+    /// Whether the server signed in to is what answers here, asked before any token is sent. Away from home, the
+    /// address it has at home may belong to something else. This finds that out; it does not stop someone who pretends
+    /// to be the server, which takes the certificate (MUSE-233).
+    private func isServer(at base: String, of session: StoredServerSession, timeout: TimeInterval) async throws -> Bool {
+        // Signed in to a server that did not say its id: the address is all there is to know it by.
+        if session.serverId.hasPrefix("http") { return true }
+        let answer = try await send(base, "/api/v1/music/discovery", "GET", token: nil, body: nil, timeout: timeout)
+        return (try? JSONDecoder().decode(ServerDiscoveryInfo.self, from: answer.data))?.serverId == session.serverId
     }
 
     public static func normalizeBaseUrl(_ raw: String) -> String {
@@ -210,16 +260,19 @@ public actor MuseConnection {
         do { return try JSONDecoder().decode(T.self, from: data) } catch { throw Muse360APIError.decodingError(String(describing: error)) }
     }
 
-    private static func checked(_ status: Int, _ data: Data) throws -> Data {
+    private static func checked(_ answer: Answer) throws -> Data {
+        let status = answer.response.statusCode
         guard (200...299).contains(status) else {
             struct Refusal: Decodable { let error: String?; let message: String?; let code: String?; let needs: String?; let session: PlaybackSession? }
-            let said = try? JSONDecoder().decode(Refusal.self, from: data)
+            let said = try? JSONDecoder().decode(Refusal.self, from: answer.data)
             if let code = said?.code ?? said?.needs {
-                throw Muse360APIError.refused(statusCode: status, code: code, message: said?.error ?? "", endMessage: said?.session?.endMessage)
+                throw Muse360APIError.refused(
+                    statusCode: status, code: code, message: said?.error ?? "", endMessage: said?.session?.endMessage,
+                    retryAfter: answer.response.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init))
             }
             throw Muse360APIError.httpError(statusCode: status, message: said?.error ?? said?.message ?? "")
         }
-        return data
+        return answer.data
     }
 }
 

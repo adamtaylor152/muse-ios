@@ -39,5 +39,5 @@ func liveServerSignsInBrowsesPlaysAndResumes() async throws {
     #expect(stream.isConverted && stream.how == "remux")
     #expect(try await String(decoding: connection.data(stream.url), as: UTF8.self).hasPrefix("#EXTM3U"))
     await client.stopStream(stream.stopUrl!)
-    await connection.signOut()
+    await connection.signOut().value
 }

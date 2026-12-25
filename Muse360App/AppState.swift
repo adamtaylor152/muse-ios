@@ -87,7 +87,7 @@ final class AppState {
         pendingPairingServer = parsed.serverUrl
         pendingPairingCode = parsed.code
         Task {
-            await redeemPairing(serverUrl: parsed.serverUrl, code: parsed.code)
+            await redeemPairing(serverUrl: parsed.serverUrl, code: parsed.code, pin: parsed.pin)
         }
     }
 
@@ -102,11 +102,11 @@ final class AppState {
         }
     }
 
-    func redeemPairing(serverUrl: String, code: String) async {
+    func redeemPairing(serverUrl: String, code: String, pin: String? = nil) async {
         isLoading = true
         defer { isLoading = false }
         do {
-            session = try await connection.redeemPairingCode(serverUrl: serverUrl, code: code, device: device)
+            session = try await connection.redeemPairingCode(serverUrl: serverUrl, code: code, pin: pin, device: device)
             pendingPairingServer = nil
             pendingPairingCode = nil
             await refreshAll()
@@ -173,6 +173,8 @@ final class AppState {
         if let nc = await notifTask { notificationChannels = nc }
         systemStatus = await statusTask
         activeRoute = await api.currentRoute()
+        // The person signed out here while this was loading.
+        guard session != nil else { return }
         // Signed out on the Devices page, or by the server: back to signing in, not an app full of old answers.
         guard await connection.currentSession() != nil else {
             await signOut()

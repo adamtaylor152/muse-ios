@@ -45,9 +45,10 @@ final class FakeServer: @unchecked Sendable {
         return URLSession(configuration: config)
     }
 
-    func connection(signedIn: Bool = true) -> MuseConnection {
+    /// Without a `serverId` the stored one is an address, as for a server that did not say who it is.
+    func connection(signedIn: Bool = true, serverId: String? = nil) -> MuseConnection {
         MuseConnection(store: InMemorySessionStore(initial: signedIn ? StoredServerSession(
-            serverId: "s", serverName: "Muse", lanUrl: nil, publicUrl: nil, fallbackUrl: base,
+            serverId: serverId ?? base, serverName: "Muse", lanUrl: nil, publicUrl: nil, fallbackUrl: base,
             accessToken: "old", refreshToken: "refresh-1", expiresAt: "", user: MobileUserDTO(id: "u", username: "owner")) : nil), urlSession: session)
     }
 
@@ -217,7 +218,75 @@ private let appleTV = DeviceIdentity(clientDeviceId: "this-tv", name: "Living ro
 
 @Test func readsTheQRCodeMuseShows() {
     let code = PairingURIParser.parse("musemusic://pair?code=ABCD-2345&lan=http%3A%2F%2F192.168.1.50%3A4000&public=https%3A%2F%2Fmuse.example&pin=x")
-    #expect(code == PairingPayload(serverUrl: "http://192.168.1.50:4000", code: "ABCD-2345"))
+    #expect(code == PairingPayload(serverUrl: "http://192.168.1.50:4000", code: "ABCD-2345", pin: "x"))
+}
+
+// MARK: - Whose token goes where
+
+private let discovered = "/api/v1/music/discovery"
+private let refused = Data(#"{"error":"Sign in to continue"}"#.utf8)
+
+/// Away from home, something else can have the address the server has there, and answer everything.
+@Test func somethingElseAtTheServersAddressGetsNoToken() async throws {
+    let other = FakeServer { _ in (200, playbackFixture("discovery")) }
+    let connection = other.connection(serverId: "another-server")
+    await #expect(throws: URLError.self) { try await connection.data("/api/v1/playback/home") }
+    #expect(other.calls.allSatisfy { $0.token == nil && $0.path == discovered })
+    #expect(await connection.currentSession() != nil)
+}
+
+/// The same, noticed only when the token is refused: no refresh token is sent, and the sign-in is kept.
+@Test func aRefusalFromSomethingElseDoesNotSignOut() async throws {
+    let asked = Counter()
+    let mine = try JSONDecoder().decode(ServerDiscoveryInfo.self, from: playbackFixture("discovery")).serverId
+    let server = FakeServer { call in
+        guard call.path == discovered else { return (401, refused) }
+        return asked.next() == 1 ? (200, playbackFixture("discovery")) : (200, Data("<html>Sign in to the Wi-Fi</html>".utf8))
+    }
+    let connection = server.connection(serverId: mine)
+    await #expect(throws: URLError.self) { try await connection.data("/api/v1/playback/home") }
+    #expect(!server.calls.contains { $0.path.hasSuffix("/refresh") })
+    #expect(await connection.currentSession() != nil)
+}
+
+@Test func aRequestFromBeforeASignInIsNotRepeatedAfterIt() async throws {
+    let new = FakeServer { _ in (200, playbackFixture("mobile-login")) }
+    let old = FakeServer { _ in Thread.sleep(forTimeInterval: 0.3); return (401, refused) }
+    let connection = old.connection()
+    let late = Task { try await connection.data("/api/v1/playback/home") }
+    try await Task.sleep(for: .milliseconds(50))
+    _ = try await connection.signIn(serverUrl: new.base, username: "owner", password: "secret", device: appleTV)
+    await #expect(throws: CancellationError.self) { try await late.value }
+    #expect(old.calls.allSatisfy { $0.token == nil || $0.token == "Bearer old" } && new.calls.allSatisfy { $0.token == nil })
+    #expect(try await connection.url("/x").host() == new.host)
+}
+
+@Test func signingOutDoesNotWaitForTheServer() async throws {
+    let server = FakeServer { _ in Thread.sleep(forTimeInterval: 0.2); return (200, Data()) }
+    let connection = server.connection()
+    let told = await connection.signOut()
+    #expect(await connection.currentSession() == nil)
+    await told.value
+    #expect(server.calls.map(\.path) == ["/api/v1/auth/logout"] && server.calls[0].token == "Bearer old")
+}
+
+@Test func theFingerprintOnTheScreenWinsOverTheOneInTheAnswer() async throws {
+    let server = FakeServer { _ in (200, playbackFixture("mobile-login")) }
+    let session = try await server.connection(signedIn: false).redeemPairingCode(serverUrl: server.base, code: "c", pin: "ab-_", device: appleTV)
+    #expect(session.certificate?.spkiSha256 == "ab+/")
+}
+
+@Test func movingToAnotherProfileChangesWhoIsSignedIn() async throws {
+    let server = FakeServer { call in (200, Data((call.path == "/api/v1/me" ? #"{"id":"r","username":"Robin","roles":[]}"# : #"{"ok":true}"#).utf8)) }
+    let client = server.client()
+    try await client.switchProfile(to: "r")
+    #expect(await client.connection.currentSession()?.user.username == "Robin")
+    #expect(await client.connection.currentSession()?.accessToken == "old")
+}
+
+@Test func readsASignInSavedByTheVersionBefore() throws {
+    let old = #"{"serverId":"s","serverName":"Muse","fallbackUrl":"http://a","accessToken":"a","refreshToken":"r","expiresAt":"","user":{"id":"u","username":"owner"}}"#
+    #expect(try JSONDecoder().decode(StoredServerSession.self, from: Data(old.utf8)).user.username == "owner")
 }
 
 // MARK: - Reporting
@@ -256,6 +325,34 @@ private let start = PlaybackPlan.SessionStart(startUrl: "/api/v1/playback/sessio
     #expect(server.calls.last?.body["transcodeId"] as? String == "stream-2")
     await reporter.stop(positionMs: 42_000)
     #expect(sent().last == "stop")
+    #expect(await !reporter.isRunning)
+}
+
+@Test func aChangedStreamIsReportedUntilTheServerHearsIt() async throws {
+    let reports = Counter()
+    let server = FakeServer { call in
+        if call.path.hasSuffix("/sessions") { return (201, playbackFixture("session")) }
+        return reports.next() == 1 ? (503, Data()) : (200, Data("{}".utf8))
+    }
+    let clock = Clock()
+    let reporter = PlaybackReporter(client: server.client(), now: { clock.now })
+    try await reporter.start(start, positionMs: 0)
+    await reporter.moved(to: "stream-2")
+    for second in 1...6 { clock.pass(1); _ = await reporter.update(positionMs: second * 1000, playing: true) }
+    #expect(server.calls.dropFirst().map { $0.body["transcodeId"] as? String } == ["stream-2", "stream-2"])
+}
+
+@Test func leavingWhileItStartsEndsTheSession() async throws {
+    let server = FakeServer { call in
+        if call.path.hasSuffix("/sessions") { Thread.sleep(forTimeInterval: 0.2); return (201, playbackFixture("session")) }
+        return (200, Data("{}".utf8))
+    }
+    let reporter = PlaybackReporter(client: server.client())
+    let starting = Task { try await reporter.start(start, positionMs: 0) }
+    try await Task.sleep(for: .milliseconds(50))
+    await reporter.stop(positionMs: 1000)
+    await #expect(throws: CancellationError.self) { try await starting.value }
+    #expect(server.calls.last?.path.hasSuffix("/stop") == true)
     #expect(await !reporter.isRunning)
 }
 

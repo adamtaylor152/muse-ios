@@ -264,7 +264,7 @@ struct OnboardingView: View {
                     pairingCode = payload.code
                     usePairingCode = true
                     Task {
-                        await appState.redeemPairing(serverUrl: payload.serverUrl, code: payload.code)
+                        await appState.redeemPairing(serverUrl: payload.serverUrl, code: payload.code, pin: payload.pin)
                     }
                 }
             }

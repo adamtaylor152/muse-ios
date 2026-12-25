@@ -5,7 +5,7 @@ public enum Muse360APIError: Error, LocalizedError, Sendable {
     case invalidURL(String)
     case httpError(statusCode: Int, message: String)
     /// A refusal the server gave a code for. `endMessage` is what to show when it ended a playback session on purpose.
-    case refused(statusCode: Int, code: String, message: String, endMessage: String?)
+    case refused(statusCode: Int, code: String, message: String, endMessage: String?, retryAfter: TimeInterval?)
     case decodingError(String)
 
     public var errorDescription: String? {
@@ -16,7 +16,7 @@ public enum Muse360APIError: Error, LocalizedError, Sendable {
             return "Invalid server URL: \(raw)"
         case .httpError(let code, let message):
             return message.isEmpty ? "Server returned HTTP \(code)" : message
-        case .refused(let status, _, let message, _):
+        case .refused(let status, _, let message, _, _):
             return message.isEmpty ? "Server returned HTTP \(status)" : message
         case .decodingError(let msg):
             return "Unexpected server response: \(msg)"
@@ -25,14 +25,14 @@ public enum Muse360APIError: Error, LocalizedError, Sendable {
 
     public var statusCode: Int? {
         switch self {
-        case .httpError(let status, _), .refused(let status, _, _, _): status
+        case .httpError(let status, _), .refused(let status, _, _, _, _): status
         case .notAuthenticated: 401
         default: nil
         }
     }
 
     public var code: String? {
-        if case .refused(_, let code, _, _) = self { code } else { nil }
+        if case .refused(_, let code, _, _, _) = self { code } else { nil }
     }
 }
 
