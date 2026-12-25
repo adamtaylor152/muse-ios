@@ -2,12 +2,13 @@ name: iOS
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 jobs:
   build-and-test:
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Run Swift package unit & golden contract tests
@@ -19,4 +20,11 @@ jobs:
           xcodegen generate
           xcodebuild -project Muse360.xcodeproj -scheme Muse360 \
             -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Build Apple TV Simulator app
+        run: |
+          xcodebuild -project Muse360.xcodeproj -scheme MuseTV -showdestinations 2>&1 | grep -q 'tvOS Simulator' \
+            || xcodebuild -downloadPlatform tvOS
+          xcodebuild -project Muse360.xcodeproj -scheme MuseTV \
+            -destination 'generic/platform=tvOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build

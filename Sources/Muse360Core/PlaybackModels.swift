@@ -24,6 +24,11 @@ public struct PlaybackProgress: Codable, Sendable, Hashable {
 public struct TitleImages: Codable, Sendable, Hashable {
     public let poster: String?
     public let backdrop: String?
+
+    public init(poster: String?, backdrop: String?) {
+        self.poster = poster
+        self.backdrop = backdrop
+    }
 }
 
 public struct EpisodeRef: Codable, Sendable, Hashable, Identifiable {
@@ -232,6 +237,7 @@ public struct PlaybackPlan: Codable, Sendable, Hashable {
         /// For a converted stream: `remux`, `transcode audio` or `transcode`.
         public let how: String?
         public let height: Int?
+        public let videoKbps: Int?
         public let audioStreamIndex: Int?
         public let burnSubtitleStreamIndex: Int?
         public var isConverted: Bool { type == "hls" }

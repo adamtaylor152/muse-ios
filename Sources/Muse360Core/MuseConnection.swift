@@ -187,6 +187,39 @@ public actor MuseConnection {
         return url
     }
 
+    /// An answer taken as it arrives, for video. The answer may be a refusal: the caller reads its status.
+    func open(_ path: String, method: String = "GET", range: String? = nil) async throws -> (HTTPURLResponse, IncomingBody) {
+        guard let session else { throw Muse360APIError.notAuthenticated }
+        let began = generation
+        let base = try await resolveBaseUrl(for: session)
+        try stillSignedIn(since: began)
+        do {
+            let first = try await open(base, path, method, range, token: session.accessToken)
+            guard first.0.statusCode == 401 else { return first }
+            first.1.cancel()
+            try stillSignedIn(since: began)
+            let renewed = try await renew(after: session, base: base)
+            try stillSignedIn(since: began)
+            return try await open(base, path, method, range, token: renewed.accessToken)
+        } catch let error as URLError where error.code != .cancelled {
+            if activeBaseUrl == base { activeBaseUrl = nil }
+            throw error
+        }
+    }
+
+    private func open(_ base: String, _ path: String, _ method: String, _ range: String?, token: String) async throws -> (HTTPURLResponse, IncomingBody) {
+        guard let url = URL(string: base + path) else { throw Muse360APIError.invalidURL(path) }
+        // Long, because a converted part is made while it is waited for.
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
+        request.httpMethod = method
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        // Compressed bytes would not match the length and range passed on.
+        request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+        if let range { request.setValue(range, forHTTPHeaderField: "Range") }
+        let body = IncomingBody()
+        return (try await body.start(request, on: urlSession), body)
+    }
+
     private func renew(after old: StoredServerSession, base: String) async throws -> StoredServerSession {
         // Someone else renewed while this request was on its way.
         if let session, session.accessToken != old.accessToken { return session }
