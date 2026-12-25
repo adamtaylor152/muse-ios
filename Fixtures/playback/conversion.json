@@ -1,0 +1,13 @@
+{
+  "id": "9ab5f872-7551-4d35-89bc-89f2467718f9",
+  "downloadId": "4bb7b408-9063-4312-bbf0-2960d13d7f13",
+  "playlistUrl": "/api/v1/playback/downloads/4bb7b408-9063-4312-bbf0-2960d13d7f13/conversion/9ab5f872-7551-4d35-89bc-89f2467718f9/index.m3u8",
+  "stopUrl": "/api/v1/video/transcodes/9ab5f872-7551-4d35-89bc-89f2467718f9",
+  "durationMs": 60023,
+  "video": "h264",
+  "audio": "copy",
+  "height": 360,
+  "videoKbps": 1308,
+  "audioStreamIndex": 1,
+  "burnSubtitleStreamIndex": null
+}

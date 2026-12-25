@@ -1,0 +1,44 @@
+{
+  "protocolVersion": 1,
+  "deviceId": "493c8d7c-7f20-416c-a59b-45caa3dd50ca",
+  "clientDeviceId": "fixture-phone",
+  "deviceName": "Phone",
+  "platform": "ios",
+  "accessToken": "muse_ma_example",
+  "accessExpiresAt": "2027-01-09T16:33:28.620Z",
+  "refreshToken": "muse_mr_example",
+  "refreshExpiresAt": "2027-06-23T16:33:28.620Z",
+  "server": {
+    "protocolVersion": 1,
+    "serverId": "muse-srv-2a3ab6877ac75c14",
+    "serverName": "Muse test server",
+    "version": "0.1.255",
+    "lanUrl": "http://192.168.1.50:4460",
+    "publicUrl": null,
+    "authRequired": true,
+    "authMethods": {
+      "local": true,
+      "plex": true,
+      "jellyfin": false,
+      "oidc": false
+    },
+    "imageCdn": {
+      "enabled": false,
+      "aggregatorUrl": null,
+      "webpSupported": true
+    }
+  },
+  "user": {
+    "id": "026e46b2-3f6e-4406-bc40-e2712ab006c2",
+    "username": "owner",
+    "email": null,
+    "roles": [
+      "admin"
+    ],
+    "avatar": null
+  },
+  "certificate": {
+    "sha256": "e540d1ac2ad1b4b12ff709ccef879220537abf7cec4af9defa3f1894bca45c16",
+    "spkiSha256": "wq6QUy6v78872KW8ekNjw43ND98Vx3YOGztIpGImGbc="
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "title": {
+    "id": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+    "kind": "series",
+    "title": "Pioneer One",
+    "year": 2010,
+    "rating": "NR",
+    "images": {
+      "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fp53wbsukyhJ8TieisoeU1zZr9iA.jpg",
+      "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2FaMUc1h3nXYZnou7P9HRdJgW2zw2.jpg"
+    }
+  },
+  "episode": {
+    "id": "f36aeb06-1933-480d-a103-3116bcd70d25",
+    "season": 1,
+    "episode": 1,
+    "title": "Earthfall",
+    "overview": "An overview written for this test.",
+    "airDate": "2010-06-16",
+    "runtimeMinutes": 35,
+    "images": {
+      "still": null
+    },
+    "playable": true,
+    "progress": {
+      "positionMs": 0,
+      "durationMs": 60023,
+      "watched": true
+    }
+  },
+  "next": {
+    "id": "43e35e95-738e-4369-b5f3-e0bddb33a3e9",
+    "season": 1,
+    "episode": 2,
+    "title": "The Man From Mars",
+    "overview": "An overview written for this test.",
+    "airDate": "2010-06-25",
+    "runtimeMinutes": 35,
+    "images": {
+      "still": null
+    },
+    "playable": true,
+    "progress": {
+      "positionMs": 0,
+      "durationMs": 2100000,
+      "watched": true
+    }
+  }
+}

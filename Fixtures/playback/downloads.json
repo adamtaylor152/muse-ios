@@ -1,0 +1,34 @@
+{
+  "downloads": [
+    {
+      "id": "4bb7b408-9063-4312-bbf0-2960d13d7f13",
+      "titleId": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+      "episodeId": "43e35e95-738e-4369-b5f3-e0bddb33a3e9",
+      "fileId": "f0d56e2b-7843-46ed-a715-5f7b9e064d44",
+      "quality": "converted",
+      "maxKbps": 1500,
+      "sizeBytes": null,
+      "durationMs": 60023,
+      "contentType": "application/vnd.apple.mpegurl",
+      "createdAt": "2026-12-25T16:33:35.663Z",
+      "expiresAt": "2027-01-24T16:33:35.663Z",
+      "fileUrl": null,
+      "conversionUrl": "/api/v1/playback/downloads/4bb7b408-9063-4312-bbf0-2960d13d7f13/conversion"
+    },
+    {
+      "id": "df33d91a-2ab5-4fd1-82d3-922f02d6800e",
+      "titleId": "9a8e2efd-ba83-4b18-90f8-ffe1baf1abb8",
+      "episodeId": null,
+      "fileId": "659e24a2-201a-4be9-8c28-51d8c4e8a454",
+      "quality": "original",
+      "maxKbps": null,
+      "sizeBytes": 49652737,
+      "durationMs": 150000,
+      "contentType": "video/mp4",
+      "createdAt": "2026-12-25T16:33:35.645Z",
+      "expiresAt": "2027-01-24T16:33:35.645Z",
+      "fileUrl": "/api/v1/playback/downloads/df33d91a-2ab5-4fd1-82d3-922f02d6800e/file",
+      "conversionUrl": null
+    }
+  ]
+}

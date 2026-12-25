@@ -45,16 +45,61 @@ public struct ServerDiscoveryInfo: Codable, Sendable, Equatable {
 public struct MobileUserDTO: Codable, Sendable, Equatable {
     public let id: String
     public let username: String
-    public let role: String
+    public let role: String?
+    public let roles: [String]?
     public let avatar: String?
+
+    public init(id: String, username: String, role: String? = nil, roles: [String]? = nil, avatar: String? = nil) {
+        self.id = id
+        self.username = username
+        self.role = role
+        self.roles = roles
+        self.avatar = avatar
+    }
+}
+
+/// The fingerprint of the server's own certificate, learned at sign-in. It is how the device knows this server when it
+/// connects by address from outside the home.
+public struct ServerCertificatePin: Codable, Sendable, Equatable {
+    /// SHA-256 of the certificate, lower-case hex.
+    public let sha256: String
+    /// SHA-256 of its public key, base64. Stays the same when the certificate is renewed.
+    public let spkiSha256: String
 }
 
 public struct MobileAuthSessionResponse: Codable, Sendable, Equatable {
     public let accessToken: String
+    public let accessExpiresAt: String
     public let refreshToken: String
-    public let expiresAt: String
     public let deviceId: String?
     public let user: MobileUserDTO
+    public let server: ServerDiscoveryInfo?
+    public let certificate: ServerCertificatePin?
+}
+
+struct RenewedTokens: Decodable {
+    let accessToken: String
+    let accessExpiresAt: String
+    let refreshToken: String
+}
+
+/// The code a device with no keyboard shows while it waits to be signed in.
+public struct DeviceCode: Codable, Sendable, Equatable {
+    public let userCode: String
+    public let deviceCode: String
+    public let approvePath: String
+    public let expiresAt: String
+    public let pollSeconds: Int
+}
+
+struct DeviceApproval: Decodable {
+    struct Server: Decodable { let certificate: ServerCertificatePin? }
+    let status: String
+    let accessToken: String?
+    let accessExpiresAt: String?
+    let refreshToken: String?
+    let user: MobileUserDTO?
+    let server: Server?
 }
 
 public enum ConnectionRoute: String, Codable, Sendable {
@@ -74,6 +119,8 @@ public struct StoredServerSession: Codable, Sendable, Equatable {
     public let expiresAt: String
     public let user: MobileUserDTO
     public let imageCdn: MobileImageCdnConfig?
+    /// Missing for an older server, and then nothing is trusted from outside the home by address.
+    public let certificate: ServerCertificatePin?
 
     public init(
         serverId: String,
@@ -85,7 +132,8 @@ public struct StoredServerSession: Codable, Sendable, Equatable {
         refreshToken: String,
         expiresAt: String,
         user: MobileUserDTO,
-        imageCdn: MobileImageCdnConfig? = nil
+        imageCdn: MobileImageCdnConfig? = nil,
+        certificate: ServerCertificatePin? = nil
     ) {
         self.serverId = serverId
         self.serverName = serverName
@@ -97,6 +145,7 @@ public struct StoredServerSession: Codable, Sendable, Equatable {
         self.expiresAt = expiresAt
         self.user = user
         self.imageCdn = imageCdn
+        self.certificate = certificate
     }
 
     public func withUpdatedTokens(accessToken: String, refreshToken: String, expiresAt: String) -> StoredServerSession {
@@ -110,7 +159,8 @@ public struct StoredServerSession: Codable, Sendable, Equatable {
             refreshToken: refreshToken,
             expiresAt: expiresAt,
             user: user,
-            imageCdn: imageCdn
+            imageCdn: imageCdn,
+            certificate: certificate
         )
     }
 }
@@ -121,14 +171,16 @@ public struct PairingPayload: Sendable, Equatable {
 }
 
 public enum PairingURIParser {
-    /// Parses `muse360://pair?server=https://...&code=ABCD1234` or `musemusic://pair?...`.
+    /// Parses the code Muse shows (`musemusic://pair?code=…&lan=http://…&public=https://…&pin=…`) and the older
+    /// `muse360://pair?server=https://…&code=…`.
     public static func parse(_ raw: String) -> PairingPayload? {
         guard let components = URLComponents(string: raw.trimmingCharacters(in: .whitespacesAndNewlines)),
               let scheme = components.scheme?.lowercased(),
               scheme == "muse360" || scheme == "musemusic" || scheme == "https" || scheme == "http"
         else { return nil }
         let items = components.queryItems ?? []
-        guard let server = items.first(where: { $0.name == "server" || $0.name == "url" })?.value,
+        let named = { (name: String) in items.first(where: { $0.name == name })?.value.flatMap { $0.isEmpty ? nil : $0 } }
+        guard let server = named("lan") ?? named("server") ?? named("url") ?? named("public"),
               let code = items.first(where: { $0.name == "code" })?.value,
               !server.isEmpty,
               !code.isEmpty

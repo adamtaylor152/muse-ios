@@ -1,0 +1,40 @@
+{
+  "protocolVersion": 1,
+  "deviceId": "dc8367ad-462a-4946-8ccf-8d5c4bba85ea",
+  "clientDeviceId": "fixture-tv",
+  "deviceName": "Living room",
+  "platform": "tvos",
+  "accessToken": "muse_ma_example",
+  "accessExpiresAt": "2027-01-09T16:33:35.700Z",
+  "refreshToken": "muse_mr_example",
+  "refreshExpiresAt": "2027-06-23T16:33:35.700Z",
+  "server": {
+    "protocolVersion": 1,
+    "serverId": "muse-srv-2a3ab6877ac75c14",
+    "serverName": "Muse test server",
+    "version": "0.1.255",
+    "lanUrl": "http://192.168.1.50:4460",
+    "publicUrl": null,
+    "authRequired": true,
+    "authMethods": {
+      "local": true,
+      "plex": true,
+      "jellyfin": false,
+      "oidc": false
+    },
+    "imageCdn": {
+      "enabled": false,
+      "aggregatorUrl": null,
+      "webpSupported": true
+    }
+  },
+  "user": {
+    "id": "026e46b2-3f6e-4406-bc40-e2712ab006c2",
+    "username": "owner",
+    "email": null,
+    "roles": [
+      "admin"
+    ],
+    "avatar": null
+  }
+}

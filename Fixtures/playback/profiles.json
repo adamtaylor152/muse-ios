@@ -1,0 +1,24 @@
+[
+  {
+    "id": "026e46b2-3f6e-4406-bc40-e2712ab006c2",
+    "name": "owner",
+    "avatar": null,
+    "hasPin": false,
+    "managed": false,
+    "ratingCap": null,
+    "parental": {},
+    "schedule": null,
+    "current": true
+  },
+  {
+    "id": "7feb0210-db42-43da-8d6f-88e887f21ad3",
+    "name": "Robin",
+    "avatar": null,
+    "hasPin": true,
+    "managed": true,
+    "ratingCap": "PG",
+    "parental": {},
+    "schedule": null,
+    "current": false
+  }
+]

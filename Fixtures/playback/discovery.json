@@ -1,0 +1,20 @@
+{
+  "protocolVersion": 1,
+  "serverId": "muse-srv-2a3ab6877ac75c14",
+  "serverName": "Muse test server",
+  "version": "0.1.255",
+  "lanUrl": "http://192.168.1.50:4460",
+  "publicUrl": null,
+  "authRequired": true,
+  "authMethods": {
+    "local": true,
+    "plex": true,
+    "jellyfin": false,
+    "oidc": false
+  },
+  "imageCdn": {
+    "enabled": false,
+    "aggregatorUrl": null,
+    "webpSupported": true
+  }
+}

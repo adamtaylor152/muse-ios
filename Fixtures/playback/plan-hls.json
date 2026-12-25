@@ -1,0 +1,134 @@
+{
+  "titleId": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+  "kind": "series",
+  "title": "Pioneer One",
+  "episode": {
+    "id": "f36aeb06-1933-480d-a103-3116bcd70d25",
+    "season": 1,
+    "episode": 1,
+    "title": "Earthfall"
+  },
+  "next": {
+    "episodeId": "43e35e95-738e-4369-b5f3-e0bddb33a3e9",
+    "season": 1,
+    "episode": 2,
+    "title": "The Man From Mars"
+  },
+  "fileId": "264dfa93-7292-418d-a407-df2b537b6bfb",
+  "durationMs": 60023,
+  "startPositionMs": 0,
+  "decision": {
+    "fileId": "264dfa93-7292-418d-a407-df2b537b6bfb",
+    "workId": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+    "durationMs": 60023,
+    "decision": "remux",
+    "reasons": [
+      {
+        "code": "container",
+        "needs": "remux",
+        "message": "This browser cannot open MKV files."
+      }
+    ],
+    "needs": "remux",
+    "convert": {
+      "video": "copy",
+      "height": null,
+      "videoKbps": null,
+      "audio": "copy",
+      "tonemap": false,
+      "burnSubtitleStreamIndex": null
+    },
+    "container": "mkv",
+    "videoStreamIndex": 0,
+    "videoHeight": 720,
+    "canEncode": true,
+    "dolbyVisionOnly": false,
+    "audioStreamIndex": 1,
+    "audio": [
+      {
+        "index": 1,
+        "codec": "aac",
+        "language": "eng",
+        "title": null,
+        "channels": 1,
+        "isDefault": true,
+        "playable": true,
+        "selectable": true
+      },
+      {
+        "index": 2,
+        "codec": "aac",
+        "language": "fra",
+        "title": "Dubbed",
+        "channels": 1,
+        "isDefault": false,
+        "playable": true,
+        "selectable": true
+      }
+    ],
+    "subtitles": [
+      {
+        "index": 3,
+        "codec": "subrip",
+        "language": "eng",
+        "title": null,
+        "isDefault": false,
+        "isForced": false,
+        "isHearingImpaired": false,
+        "isText": true,
+        "isImage": false
+      }
+    ],
+    "refusal": null,
+    "bitrateKbps": 2748,
+    "mayConvert": true,
+    "selected": {
+      "audioStreamIndex": 1,
+      "subtitleStreamIndex": null
+    },
+    "remembered": {},
+    "quality": {
+      "maxKbps": null,
+      "over": false
+    },
+    "preferences": {
+      "audioLanguage": null,
+      "subtitleLanguage": null,
+      "subtitleMode": "forced",
+      "subtitleBurnIn": "auto",
+      "subtitleSize": "medium",
+      "subtitleColor": "white",
+      "subtitleBackground": "shadow",
+      "homeQualityKbps": null,
+      "remoteQualityKbps": null,
+      "autoPlayNext": true,
+      "skipBackSeconds": 10,
+      "skipForwardSeconds": 30,
+      "skipIntro": "ask",
+      "skipCredits": "ask",
+      "skipRecap": "ask",
+      "skipPreview": "off"
+    }
+  },
+  "playable": true,
+  "stream": {
+    "type": "hls",
+    "url": "/api/v1/video/transcodes/e9ed1225-b02c-4d4b-9c4d-3cbc0a4c65e2/index.m3u8",
+    "transcodeId": "e9ed1225-b02c-4d4b-9c4d-3cbc0a4c65e2",
+    "stopUrl": "/api/v1/video/transcodes/e9ed1225-b02c-4d4b-9c4d-3cbc0a4c65e2",
+    "how": "remux",
+    "video": "copy",
+    "audio": "copy",
+    "height": null,
+    "videoKbps": null,
+    "audioStreamIndex": 1,
+    "burnSubtitleStreamIndex": null
+  },
+  "subtitlesUrl": "/api/v1/video/files/264dfa93-7292-418d-a407-df2b537b6bfb/subtitles",
+  "session": {
+    "startUrl": "/api/v1/playback/sessions",
+    "fileId": "264dfa93-7292-418d-a407-df2b537b6bfb",
+    "unitId": "f36aeb06-1933-480d-a103-3116bcd70d25",
+    "transcodeId": "e9ed1225-b02c-4d4b-9c4d-3cbc0a4c65e2"
+  }
+}

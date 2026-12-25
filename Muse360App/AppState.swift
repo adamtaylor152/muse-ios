@@ -1,13 +1,23 @@
 import Foundation
 import Observation
+import UIKit
 import Muse360Core
 
 @MainActor
 @Observable
 final class AppState {
-    private let store: KeychainSessionStore
     private let snapshotStore = OfflineSnapshotStore()
+    let connection: MuseConnection
     let api: Muse360APIClient
+
+    private var device: DeviceIdentity {
+        DeviceIdentity(
+            clientDeviceId: DeviceIdentity.keptId(),
+            name: UIDevice.current.name,
+            platform: UIDevice.current.userInterfaceIdiom == .pad ? "ipados" : "ios",
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        )
+    }
 
     var session: StoredServerSession?
     var activeRoute: ConnectionRoute = .direct
@@ -46,8 +56,9 @@ final class AppState {
 
     init() {
         let store = KeychainSessionStore()
-        self.store = store
-        self.api = Muse360APIClient(sessionStore: store)
+        let connection = MuseConnection(store: store)
+        self.connection = connection
+        self.api = Muse360APIClient(connection: connection)
         self.session = store.load()
         if let cached = snapshotStore.load() {
             self.totalMovies = cached.totalMovies
@@ -84,7 +95,7 @@ final class AppState {
         isLoading = true
         defer { isLoading = false }
         do {
-            session = try await api.login(serverUrl: serverUrl, username: username, password: password)
+            session = try await connection.signIn(serverUrl: serverUrl, username: username, password: password, device: device)
             await refreshAll()
         } catch {
             showToast(error.localizedDescription)
@@ -95,7 +106,7 @@ final class AppState {
         isLoading = true
         defer { isLoading = false }
         do {
-            session = try await api.redeemPairingCode(serverUrl: serverUrl, code: code)
+            session = try await connection.redeemPairingCode(serverUrl: serverUrl, code: code, device: device)
             pendingPairingServer = nil
             pendingPairingCode = nil
             await refreshAll()
@@ -162,6 +173,12 @@ final class AppState {
         if let nc = await notifTask { notificationChannels = nc }
         systemStatus = await statusTask
         activeRoute = await api.currentRoute()
+        // Signed out on the Devices page, or by the server: back to signing in, not an app full of old answers.
+        guard await connection.currentSession() != nil else {
+            await signOut()
+            showToast("This device was signed out. Sign in again.")
+            return
+        }
 
         snapshotStore.save(AppOfflineSnapshot(
             serverName: session?.serverName ?? "Muse 360",

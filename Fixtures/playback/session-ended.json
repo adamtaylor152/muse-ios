@@ -1,0 +1,30 @@
+{
+  "error": "This playback session has ended. Start a new one.",
+  "code": "session-ended",
+  "session": {
+    "id": "04c3f4bd-d6ab-4393-8e60-0768978f84d4",
+    "userId": "026e46b2-3f6e-4406-bc40-e2712ab006c2",
+    "fileId": "264dfa93-7292-418d-a407-df2b537b6bfb",
+    "workId": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+    "unitId": "f36aeb06-1933-480d-a103-3116bcd70d25",
+    "state": "stopped",
+    "positionMs": 0,
+    "durationMs": 60023,
+    "decision": "direct stream",
+    "decisionReasons": [
+      "container"
+    ],
+    "audioStreamIndex": null,
+    "subtitleStreamIndex": null,
+    "device": {
+      "id": "dc8367ad-462a-4946-8ccf-8d5c4bba85ea",
+      "name": "Living room",
+      "version": "1.0",
+      "platform": "tvos"
+    },
+    "startedAt": "2026-12-25T16:33:35.610Z",
+    "updatedAt": "2026-12-25T16:33:35.627Z",
+    "stoppedAt": "2026-12-25T16:33:35.627Z",
+    "endMessage": null
+  }
+}

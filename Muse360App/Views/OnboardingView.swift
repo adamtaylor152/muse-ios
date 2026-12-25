@@ -275,7 +275,7 @@ struct OnboardingView: View {
         probing = true
         defer { probing = false }
         do {
-            discovered = try await appState.api.discoverServer(at: serverUrl)
+            discovered = try await appState.connection.discover(at: serverUrl)
         } catch {
             appState.showToast(error.localizedDescription)
         }

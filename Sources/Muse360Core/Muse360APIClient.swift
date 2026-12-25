@@ -4,6 +4,8 @@ public enum Muse360APIError: Error, LocalizedError, Sendable {
     case notAuthenticated
     case invalidURL(String)
     case httpError(statusCode: Int, message: String)
+    /// A refusal the server gave a code for. `endMessage` is what to show when it ended a playback session on purpose.
+    case refused(statusCode: Int, code: String, message: String, endMessage: String?)
     case decodingError(String)
 
     public var errorDescription: String? {
@@ -14,17 +16,28 @@ public enum Muse360APIError: Error, LocalizedError, Sendable {
             return "Invalid server URL: \(raw)"
         case .httpError(let code, let message):
             return message.isEmpty ? "Server returned HTTP \(code)" : message
+        case .refused(let status, _, let message, _):
+            return message.isEmpty ? "Server returned HTTP \(status)" : message
         case .decodingError(let msg):
             return "Unexpected server response: \(msg)"
         }
     }
+
+    public var statusCode: Int? {
+        switch self {
+        case .httpError(let status, _), .refused(let status, _, _, _): status
+        case .notAuthenticated: 401
+        default: nil
+        }
+    }
+
+    public var code: String? {
+        if case .refused(_, let code, _, _) = self { code } else { nil }
+    }
 }
 
 public actor Muse360APIClient {
-    private let sessionStore: SessionStoring
-    private let urlSession: URLSession
-    private var activeBaseUrl: String?
-    private var activeRoute: ConnectionRoute = .direct
+    public nonisolated let connection: MuseConnection
 
     private static let edgeHosts: Set<String> = [
         "image.tmdb.org",
@@ -33,23 +46,20 @@ public actor Muse360APIClient {
         "upload.wikimedia.org",
     ]
 
-    public init(sessionStore: SessionStoring, urlSession: URLSession = .shared) {
-        self.sessionStore = sessionStore
-        self.urlSession = urlSession
+    public init(connection: MuseConnection) {
+        self.connection = connection
     }
 
-    public func currentRoute() -> ConnectionRoute {
-        activeRoute
+    public func currentRoute() async -> ConnectionRoute {
+        await connection.currentRoute()
     }
 
-    public func currentSession() -> StoredServerSession? {
-        sessionStore.load()
+    public func currentSession() async -> StoredServerSession? {
+        await connection.currentSession()
     }
 
-    public func signOut() {
-        sessionStore.clear()
-        activeBaseUrl = nil
-        activeRoute = .direct
+    public func signOut() async {
+        await connection.signOut()
     }
 
     // MARK: - Artwork Helper (Cloudflare R2 Edge 2.0 WebP)
@@ -88,92 +98,6 @@ public actor Muse360APIClient {
             return rawUrl
         }
         return "\(base)/v1/img?u=\(encoded)&w=\(width)"
-    }
-
-    // MARK: - Discovery & Auth
-
-    public func discoverServer(at rawUrl: String) async throws -> ServerDiscoveryInfo {
-        let base = Self.normalizeBaseUrl(rawUrl)
-        guard let url = URL(string: "\(base)/api/v1/music/discovery") else {
-            throw Muse360APIError.invalidURL(rawUrl)
-        }
-        let (data, response) = try await urlSession.data(from: url)
-        try Self.validateHTTP(response: response, data: data)
-        return try JSONDecoder().decode(ServerDiscoveryInfo.self, from: data)
-    }
-
-    public func login(
-        serverUrl: String,
-        username: String,
-        password: String,
-        deviceName: String = "Muse 360 iOS"
-    ) async throws -> StoredServerSession {
-        let base = Self.normalizeBaseUrl(serverUrl)
-        let discovery = try? await discoverServer(at: base)
-        let body: [String: String] = [
-            "username": username,
-            "password": password,
-            "deviceName": deviceName,
-            "platform": "ios",
-        ]
-        let auth: MobileAuthSessionResponse = try await unauthenticatedRequest(
-            baseUrl: base,
-            path: "/api/v1/music/auth/login",
-            method: "POST",
-            body: body
-        )
-        let stored = StoredServerSession(
-            serverId: discovery?.serverId ?? base,
-            serverName: discovery?.serverName ?? "Muse 360",
-            lanUrl: discovery?.lanUrl,
-            publicUrl: discovery?.publicUrl,
-            fallbackUrl: base,
-            accessToken: auth.accessToken,
-            refreshToken: auth.refreshToken,
-            expiresAt: auth.expiresAt,
-            user: auth.user,
-            imageCdn: discovery?.imageCdn
-        )
-        try sessionStore.save(stored)
-        activeBaseUrl = base
-        activeRoute = .direct
-        return stored
-    }
-
-    public func redeemPairingCode(
-        serverUrl: String,
-        code: String,
-        deviceName: String = "Muse 360 iOS"
-    ) async throws -> StoredServerSession {
-        let base = Self.normalizeBaseUrl(serverUrl)
-        let discovery = try? await discoverServer(at: base)
-        let body: [String: String] = [
-            "code": code,
-            "deviceName": deviceName,
-            "platform": "ios",
-        ]
-        let auth: MobileAuthSessionResponse = try await unauthenticatedRequest(
-            baseUrl: base,
-            path: "/api/v1/music/auth/pair/redeem",
-            method: "POST",
-            body: body
-        )
-        let stored = StoredServerSession(
-            serverId: discovery?.serverId ?? base,
-            serverName: discovery?.serverName ?? "Muse 360",
-            lanUrl: discovery?.lanUrl,
-            publicUrl: discovery?.publicUrl,
-            fallbackUrl: base,
-            accessToken: auth.accessToken,
-            refreshToken: auth.refreshToken,
-            expiresAt: auth.expiresAt,
-            user: auth.user,
-            imageCdn: discovery?.imageCdn
-        )
-        try sessionStore.save(stored)
-        activeBaseUrl = base
-        activeRoute = .direct
-        return stored
     }
 
     // MARK: - Library & Works
@@ -397,145 +321,17 @@ public actor Muse360APIClient {
         try await request("/api/notifications")
     }
 
-    // MARK: - Dual LAN/WAN Routing + Silent Refresh
+    // MARK: - Requests
 
-    private func resolveBaseUrl(for session: StoredServerSession) async -> String {
-        if let activeBaseUrl { return activeBaseUrl }
-        if let lan = session.lanUrl, !lan.isEmpty, await probeHealth(baseUrl: lan) {
-            activeBaseUrl = Self.normalizeBaseUrl(lan)
-            activeRoute = .lan
-            return activeBaseUrl!
-        }
-        if let pub = session.publicUrl, !pub.isEmpty, await probeHealth(baseUrl: pub) {
-            activeBaseUrl = Self.normalizeBaseUrl(pub)
-            activeRoute = .wan
-            return activeBaseUrl!
-        }
-        let fallback = Self.normalizeBaseUrl(session.fallbackUrl)
-        activeBaseUrl = fallback
-        activeRoute = .direct
-        return fallback
-    }
-
-    private func probeHealth(baseUrl: String) async -> Bool {
-        guard let url = URL(string: "\(Self.normalizeBaseUrl(baseUrl))/api/health") else { return false }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 1.5
-        do {
-            let (_, res) = try await urlSession.data(for: req)
-            return (res as? HTTPURLResponse)?.statusCode == 200
-        } catch {
-            return false
-        }
-    }
-
-    private func request<T: Decodable>(_ path: String, method: String = "GET") async throws -> T {
-        let data = try await requestRaw(path, method: method)
-        do {
-            return try JSONDecoder().decode(T.self, from: data)
-        } catch {
-            throw Muse360APIError.decodingError(error.localizedDescription)
-        }
+    private nonisolated func request<T: Decodable>(_ path: String, method: String = "GET") async throws -> T {
+        try await connection.value(path, method: method)
     }
 
     private func requestRaw(_ path: String, method: String = "GET") async throws -> Data {
-        try await executeAuthRequest(path: path, method: method, encodedBody: nil)
+        try await connection.data(path, method: method)
     }
 
-    private func requestRaw<B: Encodable>(_ path: String, method: String, body: B) async throws -> Data {
-        let encoded = try JSONEncoder().encode(body)
-        return try await executeAuthRequest(path: path, method: method, encodedBody: encoded)
-    }
-
-    private func executeAuthRequest(path: String, method: String, encodedBody: Data?) async throws -> Data {
-        guard let session = sessionStore.load() else { throw Muse360APIError.notAuthenticated }
-        let base = await resolveBaseUrl(for: session)
-        let first = try await perform(baseUrl: base, path: path, method: method, token: session.accessToken, body: encodedBody)
-        if first.statusCode != 401 {
-            try Self.validateStatus(first.statusCode, data: first.data)
-            return first.data
-        }
-        // Attempt silent rotating token refresh
-        let refreshed = try await refreshTokens(baseUrl: base, session: session)
-        let second = try await perform(baseUrl: base, path: path, method: method, token: refreshed.accessToken, body: encodedBody)
-        try Self.validateStatus(second.statusCode, data: second.data)
-        return second.data
-    }
-
-    private func refreshTokens(baseUrl: String, session: StoredServerSession) async throws -> StoredServerSession {
-        let auth: MobileAuthSessionResponse = try await unauthenticatedRequest(
-            baseUrl: baseUrl,
-            path: "/api/v1/music/auth/refresh",
-            method: "POST",
-            body: ["refreshToken": session.refreshToken]
-        )
-        let updated = session.withUpdatedTokens(
-            accessToken: auth.accessToken,
-            refreshToken: auth.refreshToken,
-            expiresAt: auth.expiresAt
-        )
-        try sessionStore.save(updated)
-        return updated
-    }
-
-    private func unauthenticatedRequest<T: Decodable, B: Encodable>(
-        baseUrl: String,
-        path: String,
-        method: String,
-        body: B
-    ) async throws -> T {
-        let encoded = try JSONEncoder().encode(body)
-        let res = try await perform(baseUrl: baseUrl, path: path, method: method, token: nil, body: encoded)
-        try Self.validateStatus(res.statusCode, data: res.data)
-        return try JSONDecoder().decode(T.self, from: res.data)
-    }
-
-    private func perform(
-        baseUrl: String,
-        path: String,
-        method: String,
-        token: String?,
-        body: Data?
-    ) async throws -> (statusCode: Int, data: Data) {
-        guard let url = URL(string: "\(baseUrl)\(path)") else {
-            throw Muse360APIError.invalidURL("\(baseUrl)\(path)")
-        }
-        var req = URLRequest(url: url)
-        req.httpMethod = method
-        req.timeoutInterval = 15
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        if let token {
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        }
-        if let body {
-            req.httpBody = body
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        }
-        let (data, response) = try await urlSession.data(for: req)
-        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-        return (code, data)
-    }
-
-    private static func validateHTTP(response: URLResponse, data: Data) throws {
-        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-        try validateStatus(code, data: data)
-    }
-
-    private static func validateStatus(_ code: Int, data: Data) throws {
-        guard (200...299).contains(code) else {
-            struct ErrPayload: Decodable { let error: String?; let message: String? }
-            let parsed = try? JSONDecoder().decode(ErrPayload.self, from: data)
-            let msg = parsed?.error ?? parsed?.message ?? String(data: data, encoding: .utf8) ?? ""
-            throw Muse360APIError.httpError(statusCode: code, message: msg)
-        }
-    }
-
-    public static func normalizeBaseUrl(_ raw: String) -> String {
-        var trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        while trimmed.hasSuffix("/") { trimmed.removeLast() }
-        if !trimmed.hasPrefix("http://") && !trimmed.hasPrefix("https://") {
-            trimmed = "http://\(trimmed)"
-        }
-        return trimmed
+    private func requestRaw<B: Encodable & Sendable>(_ path: String, method: String, body: B) async throws -> Data {
+        try await connection.data(path, method: method, body: body)
     }
 }

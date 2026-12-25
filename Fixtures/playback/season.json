@@ -1,0 +1,124 @@
+{
+  "title": {
+    "id": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+    "kind": "series",
+    "title": "Pioneer One",
+    "year": 2010,
+    "rating": "NR",
+    "images": {
+      "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fp53wbsukyhJ8TieisoeU1zZr9iA.jpg",
+      "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2FaMUc1h3nXYZnou7P9HRdJgW2zw2.jpg"
+    }
+  },
+  "season": 1,
+  "episodes": [
+    {
+      "id": "f36aeb06-1933-480d-a103-3116bcd70d25",
+      "season": 1,
+      "episode": 1,
+      "title": "Earthfall",
+      "overview": "An overview written for this test.",
+      "airDate": "2010-06-16",
+      "runtimeMinutes": 35,
+      "images": {
+        "still": null
+      },
+      "playable": true,
+      "progress": {
+        "positionMs": 0,
+        "durationMs": 60023,
+        "watched": true
+      }
+    },
+    {
+      "id": "43e35e95-738e-4369-b5f3-e0bddb33a3e9",
+      "season": 1,
+      "episode": 2,
+      "title": "The Man From Mars",
+      "overview": "An overview written for this test.",
+      "airDate": "2010-06-25",
+      "runtimeMinutes": 35,
+      "images": {
+        "still": null
+      },
+      "playable": true,
+      "progress": {
+        "positionMs": 0,
+        "durationMs": 2100000,
+        "watched": true
+      }
+    },
+    {
+      "id": "d8aabb25-4cd9-4a76-a4d8-d07338ce83c0",
+      "season": 1,
+      "episode": 3,
+      "title": "Alone in the Night",
+      "overview": "An overview written for this test.",
+      "airDate": "2011-03-28",
+      "runtimeMinutes": 35,
+      "images": {
+        "still": null
+      },
+      "playable": true,
+      "progress": {
+        "positionMs": 0,
+        "durationMs": 2100000,
+        "watched": true
+      }
+    },
+    {
+      "id": "1741a7a1-2c01-40f9-b6af-e7cf9b5a8ad0",
+      "season": 1,
+      "episode": 4,
+      "title": "Triangular Diplomacy",
+      "overview": "An overview written for this test.",
+      "airDate": "2011-04-28",
+      "runtimeMinutes": 35,
+      "images": {
+        "still": null
+      },
+      "playable": true,
+      "progress": {
+        "positionMs": 0,
+        "durationMs": 2100000,
+        "watched": true
+      }
+    },
+    {
+      "id": "bcd6285e-da92-4b7d-b28b-50c2e411f080",
+      "season": 1,
+      "episode": 5,
+      "title": "Sea Change",
+      "overview": "An overview written for this test.",
+      "airDate": "2011-10-05",
+      "runtimeMinutes": 35,
+      "images": {
+        "still": null
+      },
+      "playable": true,
+      "progress": {
+        "positionMs": 0,
+        "durationMs": 2100000,
+        "watched": true
+      }
+    },
+    {
+      "id": "79dec744-6f04-48d7-a7ea-f2fcc2697cf9",
+      "season": 1,
+      "episode": 6,
+      "title": "War of the World",
+      "overview": "An overview written for this test.",
+      "airDate": "2011-12-13",
+      "runtimeMinutes": 35,
+      "images": {
+        "still": null
+      },
+      "playable": true,
+      "progress": {
+        "positionMs": 0,
+        "durationMs": 2100000,
+        "watched": true
+      }
+    }
+  ]
+}

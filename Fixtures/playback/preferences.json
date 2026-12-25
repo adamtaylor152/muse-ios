@@ -1,0 +1,40 @@
+{
+  "preferences": {
+    "audioLanguage": null,
+    "subtitleLanguage": null,
+    "subtitleMode": "forced",
+    "subtitleBurnIn": "auto",
+    "subtitleSize": "medium",
+    "subtitleColor": "white",
+    "subtitleBackground": "shadow",
+    "homeQualityKbps": null,
+    "remoteQualityKbps": null,
+    "autoPlayNext": true,
+    "skipBackSeconds": 10,
+    "skipForwardSeconds": 30,
+    "skipIntro": "ask",
+    "skipCredits": "ask",
+    "skipRecap": "ask",
+    "skipPreview": "off"
+  },
+  "account": {},
+  "device": {},
+  "defaults": {
+    "audioLanguage": null,
+    "subtitleLanguage": null,
+    "subtitleMode": "forced",
+    "subtitleBurnIn": "auto",
+    "subtitleSize": "medium",
+    "subtitleColor": "white",
+    "subtitleBackground": "shadow",
+    "homeQualityKbps": null,
+    "remoteQualityKbps": null,
+    "autoPlayNext": true,
+    "skipBackSeconds": 10,
+    "skipForwardSeconds": 30,
+    "skipIntro": "ask",
+    "skipCredits": "ask",
+    "skipRecap": "ask",
+    "skipPreview": "off"
+  }
+}

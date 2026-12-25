@@ -1,0 +1,7 @@
+{
+  "userCode": "ABCD-2345",
+  "deviceCode": "example-device-code",
+  "approvePath": "/#/settings?s=devices&code=ABCD-2345",
+  "expiresAt": "2026-12-25T16:43:25.470Z",
+  "pollSeconds": 3
+}

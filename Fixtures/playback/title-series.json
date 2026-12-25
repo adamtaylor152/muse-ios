@@ -1,0 +1,33 @@
+{
+  "id": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+  "kind": "series",
+  "title": "Pioneer One",
+  "year": 2010,
+  "rating": "NR",
+  "images": {
+    "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fp53wbsukyhJ8TieisoeU1zZr9iA.jpg",
+    "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2FaMUc1h3nXYZnou7P9HRdJgW2zw2.jpg"
+  },
+  "overview": "An overview written for this test.",
+  "genres": [
+    "Sci-Fi & Fantasy",
+    "War & Politics",
+    "Drama"
+  ],
+  "runtimeMinutes": null,
+  "addedAt": "2026-10-26T16:28:15.328Z",
+  "seasons": [
+    {
+      "season": 1,
+      "episodes": 6,
+      "playable": 6,
+      "watched": 6
+    }
+  ],
+  "play": {
+    "episodeId": "f36aeb06-1933-480d-a103-3116bcd70d25",
+    "season": 1,
+    "episode": 1,
+    "positionMs": 0
+  }
+}

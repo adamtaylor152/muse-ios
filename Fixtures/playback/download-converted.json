@@ -1,0 +1,15 @@
+{
+  "id": "4bb7b408-9063-4312-bbf0-2960d13d7f13",
+  "titleId": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+  "episodeId": "43e35e95-738e-4369-b5f3-e0bddb33a3e9",
+  "fileId": "f0d56e2b-7843-46ed-a715-5f7b9e064d44",
+  "quality": "converted",
+  "maxKbps": 1500,
+  "sizeBytes": null,
+  "durationMs": 60023,
+  "contentType": "application/vnd.apple.mpegurl",
+  "createdAt": "2026-12-25T16:33:35.663Z",
+  "expiresAt": "2027-01-24T16:33:35.663Z",
+  "fileUrl": null,
+  "conversionUrl": "/api/v1/playback/downloads/4bb7b408-9063-4312-bbf0-2960d13d7f13/conversion"
+}

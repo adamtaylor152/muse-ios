@@ -1,0 +1,44 @@
+{
+  "fixed": [],
+  "chapters": [
+    {
+      "startMs": 0,
+      "endMs": 6000,
+      "title": "Cold open"
+    },
+    {
+      "startMs": 6000,
+      "endMs": 18000,
+      "title": "Intro"
+    },
+    {
+      "startMs": 18000,
+      "endMs": 36000,
+      "title": "Part one"
+    },
+    {
+      "startMs": 36000,
+      "endMs": 52000,
+      "title": "Part two"
+    },
+    {
+      "startMs": 52000,
+      "endMs": 60000,
+      "title": "End Credits"
+    }
+  ],
+  "segments": [
+    {
+      "kind": "intro",
+      "startMs": 6000,
+      "endMs": 18000,
+      "source": "file"
+    },
+    {
+      "kind": "credits",
+      "startMs": 52000,
+      "endMs": 60000,
+      "source": "file"
+    }
+  ]
+}

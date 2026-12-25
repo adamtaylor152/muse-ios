@@ -1,0 +1,19 @@
+{
+  "status": "approved",
+  "deviceId": "dc8367ad-462a-4946-8ccf-8d5c4bba85ea",
+  "accessToken": "muse_ma_example",
+  "accessExpiresAt": "2027-01-09T16:33:28.539Z",
+  "refreshToken": "muse_mr_example",
+  "refreshExpiresAt": "2027-06-23T16:33:28.539Z",
+  "user": {
+    "id": "026e46b2-3f6e-4406-bc40-e2712ab006c2",
+    "username": "owner",
+    "avatar": null
+  },
+  "server": {
+    "certificate": {
+      "sha256": "e540d1ac2ad1b4b12ff709ccef879220537abf7cec4af9defa3f1894bca45c16",
+      "spkiSha256": "wq6QUy6v78872KW8ekNjw43ND98Vx3YOGztIpGImGbc="
+    }
+  }
+}

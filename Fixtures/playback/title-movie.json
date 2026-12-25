@@ -1,0 +1,31 @@
+{
+  "id": "9a8e2efd-ba83-4b18-90f8-ffe1baf1abb8",
+  "kind": "movie",
+  "title": "Big Buck Bunny",
+  "year": 2008,
+  "rating": "G",
+  "images": {
+    "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fi9jJzvoXET4D9pOkoEwncSdNNER.jpg",
+    "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2FxtdybjRRZ15mCrPOvEld305myys.jpg"
+  },
+  "progress": {
+    "positionMs": 0,
+    "durationMs": 600000,
+    "watched": true
+  },
+  "overview": "An overview written for this test.",
+  "genres": [
+    "Animation",
+    "Comedy",
+    "Family"
+  ],
+  "runtimeMinutes": 8,
+  "addedAt": "2026-08-27T16:28:14.450Z",
+  "seasons": [],
+  "play": {
+    "episodeId": null,
+    "season": null,
+    "episode": null,
+    "positionMs": 0
+  }
+}

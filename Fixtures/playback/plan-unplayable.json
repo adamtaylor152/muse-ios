@@ -1,0 +1,76 @@
+{
+  "titleId": "5ad1a814-d9a5-4bd8-9fcc-929362595dc2",
+  "kind": "series",
+  "title": "Lantern Quay",
+  "episode": {
+    "id": "6b01d29b-4427-40f3-9bd6-486ca8676aec",
+    "season": 2,
+    "episode": 1,
+    "title": "Fair Weather"
+  },
+  "next": {
+    "episodeId": "8d13956a-8d9a-4ddf-818e-b05a2a05cfad",
+    "season": 2,
+    "episode": 2,
+    "title": "The Breakwater"
+  },
+  "fileId": "399ba6f2-a4ad-4325-9d5b-78d8be4de6ee",
+  "durationMs": null,
+  "startPositionMs": 0,
+  "decision": {
+    "fileId": "399ba6f2-a4ad-4325-9d5b-78d8be4de6ee",
+    "workId": "5ad1a814-d9a5-4bd8-9fcc-929362595dc2",
+    "durationMs": null,
+    "decision": "transcode",
+    "reasons": [
+      {
+        "code": "unreadable",
+        "needs": "video",
+        "message": "Muse has not been able to read what is inside this file yet."
+      }
+    ],
+    "needs": "video",
+    "convert": null,
+    "container": "mkv",
+    "videoStreamIndex": null,
+    "videoHeight": null,
+    "canEncode": true,
+    "dolbyVisionOnly": false,
+    "audioStreamIndex": null,
+    "audio": [],
+    "subtitles": [],
+    "refusal": null,
+    "bitrateKbps": null,
+    "mayConvert": true,
+    "selected": {
+      "audioStreamIndex": null,
+      "subtitleStreamIndex": null
+    },
+    "remembered": {},
+    "quality": {
+      "maxKbps": null,
+      "over": false
+    },
+    "preferences": {
+      "audioLanguage": null,
+      "subtitleLanguage": null,
+      "subtitleMode": "forced",
+      "subtitleBurnIn": "auto",
+      "subtitleSize": "medium",
+      "subtitleColor": "white",
+      "subtitleBackground": "shadow",
+      "homeQualityKbps": null,
+      "remoteQualityKbps": null,
+      "autoPlayNext": true,
+      "skipBackSeconds": 10,
+      "skipForwardSeconds": 30,
+      "skipIntro": "ask",
+      "skipCredits": "ask",
+      "skipRecap": "ask",
+      "skipPreview": "off"
+    }
+  },
+  "playable": false,
+  "reason": "needs-converting",
+  "message": "This device cannot play this file, and Muse cannot convert it for this device."
+}

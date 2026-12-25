@@ -1,0 +1,15 @@
+{
+  "id": "df33d91a-2ab5-4fd1-82d3-922f02d6800e",
+  "titleId": "9a8e2efd-ba83-4b18-90f8-ffe1baf1abb8",
+  "episodeId": null,
+  "fileId": "659e24a2-201a-4be9-8c28-51d8c4e8a454",
+  "quality": "original",
+  "maxKbps": null,
+  "sizeBytes": 49652737,
+  "durationMs": 150000,
+  "contentType": "video/mp4",
+  "createdAt": "2026-12-25T16:33:35.645Z",
+  "expiresAt": "2027-01-24T16:33:35.645Z",
+  "fileUrl": "/api/v1/playback/downloads/df33d91a-2ab5-4fd1-82d3-922f02d6800e/file",
+  "conversionUrl": null
+}

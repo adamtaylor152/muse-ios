@@ -1,0 +1,180 @@
+{
+  "rows": [
+    {
+      "id": "continue",
+      "title": "Continue watching",
+      "items": [
+        {
+          "id": "d9d3e2d4-15c2-4080-9141-48c2e8366932",
+          "kind": "movie",
+          "title": "Sintel",
+          "year": 2010,
+          "rating": "PG",
+          "images": {
+            "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fl98Zns4oQe1BSvbF4hJ8oL6VSf0.jpg",
+            "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2FmsqeiEyIRpPAtrCeRGFNZQ9tkJL.jpg"
+          },
+          "progress": {
+            "positionMs": 405000,
+            "durationMs": 900000,
+            "watched": false
+          }
+        },
+        {
+          "id": "e2d38458-6819-4cf9-b62d-42428ad5e335",
+          "kind": "series",
+          "title": "The Night Bakery",
+          "year": 2023,
+          "rating": null,
+          "images": {
+            "poster": null,
+            "backdrop": null
+          },
+          "episode": {
+            "id": "b50376f3-f1e1-4a21-9835-0c5a40bfb465",
+            "season": 1,
+            "episode": 1,
+            "title": "First Proof"
+          },
+          "progress": {
+            "positionMs": 768136,
+            "durationMs": 1740000,
+            "watched": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "next-up",
+      "title": "Next up",
+      "items": [
+        {
+          "id": "5ad1a814-d9a5-4bd8-9fcc-929362595dc2",
+          "kind": "series",
+          "title": "Lantern Quay",
+          "year": 2022,
+          "rating": null,
+          "images": {
+            "poster": null,
+            "backdrop": null
+          },
+          "episode": {
+            "id": "6b01d29b-4427-40f3-9bd6-486ca8676aec",
+            "season": 2,
+            "episode": 1,
+            "title": "Fair Weather"
+          }
+        }
+      ]
+    },
+    {
+      "id": "recent-movies",
+      "title": "Recently added films",
+      "items": [
+        {
+          "id": "d9d3e2d4-15c2-4080-9141-48c2e8366932",
+          "kind": "movie",
+          "title": "Sintel",
+          "year": 2010,
+          "rating": "PG",
+          "images": {
+            "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fl98Zns4oQe1BSvbF4hJ8oL6VSf0.jpg",
+            "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2FmsqeiEyIRpPAtrCeRGFNZQ9tkJL.jpg"
+          },
+          "progress": {
+            "positionMs": 405000,
+            "durationMs": 900000,
+            "watched": false
+          }
+        },
+        {
+          "id": "f2bf05c0-d2bd-4a90-bb9b-193b46f20d6a",
+          "kind": "movie",
+          "title": "Sita Sings the Blues",
+          "year": 2008,
+          "rating": "NR",
+          "images": {
+            "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2FhrtW78FNfwFSiIetgey0cR8AT0g.jpg",
+            "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2Fu1zRxIN8FLmdXTcGkl2Gt64tREA.jpg"
+          },
+          "progress": {
+            "positionMs": 0,
+            "durationMs": 4920000,
+            "watched": true
+          }
+        },
+        {
+          "id": "9a8e2efd-ba83-4b18-90f8-ffe1baf1abb8",
+          "kind": "movie",
+          "title": "Big Buck Bunny",
+          "year": 2008,
+          "rating": "G",
+          "images": {
+            "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fi9jJzvoXET4D9pOkoEwncSdNNER.jpg",
+            "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2FxtdybjRRZ15mCrPOvEld305myys.jpg"
+          },
+          "progress": {
+            "positionMs": 0,
+            "durationMs": 600000,
+            "watched": true
+          }
+        },
+        {
+          "id": "25938f2d-1bff-457f-a295-6e126e1ca06b",
+          "kind": "movie",
+          "title": "Elephants Dream",
+          "year": 2006,
+          "rating": "NR",
+          "images": {
+            "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2F9zROtU9TkpZQrOuEaMAp68FOWLK.jpg",
+            "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2F9bJDwuhza19HQcYA99FeslLYmUm.jpg"
+          },
+          "progress": {
+            "positionMs": 0,
+            "durationMs": 660000,
+            "watched": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "recent-shows",
+      "title": "Recently added shows",
+      "items": [
+        {
+          "id": "e2d38458-6819-4cf9-b62d-42428ad5e335",
+          "kind": "series",
+          "title": "The Night Bakery",
+          "year": 2023,
+          "rating": null,
+          "images": {
+            "poster": null,
+            "backdrop": null
+          }
+        },
+        {
+          "id": "5ad1a814-d9a5-4bd8-9fcc-929362595dc2",
+          "kind": "series",
+          "title": "Lantern Quay",
+          "year": 2022,
+          "rating": null,
+          "images": {
+            "poster": null,
+            "backdrop": null
+          }
+        },
+        {
+          "id": "e2ebcb0f-d6b2-4874-8176-2c20abe641c7",
+          "kind": "series",
+          "title": "Pioneer One",
+          "year": 2010,
+          "rating": "NR",
+          "images": {
+            "poster": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw500%2Fp53wbsukyhJ8TieisoeU1zZr9iA.jpg",
+            "backdrop": "/api/v1/img?u=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw1280%2FaMUc1h3nXYZnou7P9HRdJgW2zw2.jpg"
+          }
+        }
+      ]
+    }
+  ]
+}
